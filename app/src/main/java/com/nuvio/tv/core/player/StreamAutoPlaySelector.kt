@@ -166,7 +166,12 @@ object StreamAutoPlaySelector {
                 val playableAll = candidateStreams.filter { isPlayable(it) }
                 // Size-aware: drop links whose estimated bitrate is too high to stream (REMUX,
                 // huge PixelDrain files) when an acceptable-quality lighter alternative exists.
-                val playable = dropWrongMovieBoxDubs(deprioritiseHeavy(playableAll))
+                fun label(s: Stream) = listOfNotNull(s.name, s.title, s.description, s.behaviorHints?.filename).joinToString(" ")
+                val eligible = if (isAnimeContent) playableAll.filter { animeProviderRank(it.addonName) > 0 } else playableAll
+                val preferredCopies = if (eligible.any { retailRelease.containsMatchIn(label(it)) && !cameraRelease.containsMatchIn(label(it)) }) {
+                    eligible.filterNot { cameraRelease.containsMatchIn(label(it)) }
+                } else eligible
+                val playable = dropWrongMovieBoxDubs(deprioritiseHeavy(preferredCopies))
                 val preferredAudio = autoPlayPreferredAudioHint
                 if (isAnimeContent) {
                     // Anime: only the CinemaOS anime scrapers may be auto-picked (never HDHub /
@@ -253,6 +258,8 @@ object StreamAutoPlaySelector {
 @Volatile var autoPlayRuntimeMinutesHint: Int? = null
 @Volatile var autoPlayIsSeriesHint: Boolean = false
 
+private val cameraRelease = Regex("""(?i)(?<![a-z0-9])(?:hd[ ._-]?)?(?:cam(?:rip)?|ts(?![?#])|telesync)(?![a-z0-9])""")
+private val retailRelease = Regex("""(?i)(?<![a-z0-9])(?:web[ ._-]?(?:dl|rip)|blu[ ._-]?ray|bd[ ._-]?rip)(?![a-z0-9])""")
 private const val MAX_AUTOPLAY_BITRATE_MBPS = 12.0
 private val SIZE_REGEX = Regex("""(\d+(?:[.,]\d+)?)\s*(GB|GiB|MB|MiB)\b""", RegexOption.IGNORE_CASE)
 
