@@ -394,8 +394,8 @@ internal fun PlayerRuntimeController.evaluatePostPlayOverlayVisibility(positionM
     // Preload: start fetching sources for next episode before the button appears.
     if (preloadNextEpisodeSourcesSetting && !nextEpisodePreloadTriggered && state.nextEpisode != null) {
         // Start well before the end so sources are cached when the user hits "Play next".
-        val preloadLeadMs = maxOf(streamAutoPlayTimeoutSecondsSetting.toLong() * 1_000L, 120_000L)
-            .coerceAtMost(180_000L)
+        val preloadLeadMs = maxOf(streamAutoPlayTimeoutSecondsSetting.toLong() * 1_000L, 300_000L)
+            .coerceAtMost(420_000L)
         val shouldPreloadByCard = PlayerNextEpisodeRules.shouldShowNextEpisodeCard(
             positionMs = positionMs + preloadLeadMs,
             durationMs = effectiveDuration,
@@ -412,7 +412,9 @@ internal fun PlayerRuntimeController.evaluatePostPlayOverlayVisibility(positionM
         )
         val shouldPreloadByPostCreditsSkip = postCreditsSkipStartMs != null &&
             positionMs + preloadLeadMs >= postCreditsSkipStartMs
-        if (shouldPreloadByCard || shouldPreloadByEnd || shouldPreloadByPostCreditsSkip) {
+        // Past the halfway point there is no reason to wait: results stay cached for 15 minutes.
+        val shouldPreloadByHalfway = effectiveDuration > 0L && positionMs * 2 >= effectiveDuration
+        if (shouldPreloadByCard || shouldPreloadByEnd || shouldPreloadByPostCreditsSkip || shouldPreloadByHalfway) {
             preloadNextEpisodeSources()
         }
     }
