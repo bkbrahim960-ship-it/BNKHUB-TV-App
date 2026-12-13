@@ -18,3 +18,13 @@ internal fun formatFullReleaseDate(raw: String?, locale: Locale = Locale.getDefa
         ?: return null
     return DateTimeFormatter.ofPattern("MMM d, yyyy", locale).format(date)
 }
+
+/** True when [raw] (ISO date or timestamp) is a date after today (UTC); false when blank or unparseable. */
+internal fun isUpcomingReleaseDate(raw: String?): Boolean {
+    val text = raw?.trim().orEmpty()
+    if (text.length < 10) return false
+    val date = runCatching { OffsetDateTime.parse(text).atZoneSameInstant(ZoneId.of("UTC")).toLocalDate() }.getOrNull()
+        ?: runCatching { LocalDate.parse(text.substring(0, 10)) }.getOrNull()
+        ?: return false
+    return date.isAfter(LocalDate.now(ZoneId.of("UTC")))
+}

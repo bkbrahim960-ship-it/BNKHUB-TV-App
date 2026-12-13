@@ -768,7 +768,7 @@ fun MetaDetailsScreen(
                         ?.joinToString(" • ") { localizedGenreLabel(context, it) }
                 }
                 val yearString = remember(meta.releaseInfo, meta.released, meta.type) {
-                    (if (meta.type == com.nuvio.tv.domain.model.ContentType.MOVIE) formatFullReleaseDate(meta.released) else null)
+                    (if (meta.type == com.nuvio.tv.domain.model.ContentType.MOVIE || isUpcomingReleaseDate(meta.released)) formatFullReleaseDate(meta.released) else null)
                         ?: formatDetailYearRange(meta.releaseInfo)
                 }
                 val playEpisode: (Video) -> Unit = playEpisode@{ video ->

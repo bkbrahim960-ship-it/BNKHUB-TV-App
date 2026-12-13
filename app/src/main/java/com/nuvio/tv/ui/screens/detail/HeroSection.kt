@@ -676,7 +676,7 @@ private fun MetaInfoRow(
     }
     val runtimeText = remember(meta.runtime) { meta.runtime?.let { formatRuntime(it) } }
     val yearText = remember(meta.releaseInfo, meta.released, meta.type, showFullReleaseDate) {
-        if (showFullReleaseDate && meta.type == ContentType.MOVIE) {
+        if ((showFullReleaseDate && meta.type == ContentType.MOVIE) || isUpcomingReleaseDate(meta.released)) {
             formatFullReleaseDate(meta.released) ?: formatYearRange(meta.releaseInfo)
         } else {
             formatYearRange(meta.releaseInfo)
