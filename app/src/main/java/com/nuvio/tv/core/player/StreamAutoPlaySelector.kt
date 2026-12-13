@@ -171,7 +171,12 @@ object StreamAutoPlaySelector {
                 val preferredCopies = if (eligible.any { retailRelease.containsMatchIn(label(it)) && !cameraRelease.containsMatchIn(label(it)) }) {
                     eligible.filterNot { cameraRelease.containsMatchIn(label(it)) }
                 } else eligible
-                val playable = dropWrongMovieBoxDubs(deprioritiseHeavy(preferredCopies))
+                val matchingDub = preferredCopies.any { StreamLanguage.of(it).matches(autoPlayPreferredAudioHint) }
+                val audioCandidates = if (matchingDub) preferredCopies.filterNot {
+                    val audio = StreamLanguage.of(it)
+                    audio.kind == AudioKind.DUB && audio.hasLanguage && !audio.matches(autoPlayPreferredAudioHint)
+                } else preferredCopies
+                val playable = dropWrongMovieBoxDubs(deprioritiseHeavy(audioCandidates))
                 val preferredAudio = autoPlayPreferredAudioHint
                 if (isAnimeContent) {
                     // Anime: only the CinemaOS anime scrapers may be auto-picked (never HDHub /
