@@ -490,7 +490,13 @@ internal fun PlayerRuntimeController.observeSubtitleSettings() {
                 lastSubtitlePreferredLanguage = settings.subtitleStyle.preferredLanguage
                 lastSubtitleSecondaryLanguage = settings.subtitleStyle.secondaryPreferredLanguage
                 lastUseForcedSubtitles = settings.subtitleStyle.useForcedSubtitles
-                tryAutoSelectPreferredSubtitleFromAvailableTracks()
+                if (suppressSubtitleReselect) {
+                    // The user just picked this language; keep the subtitle they chose.
+                    suppressSubtitleReselect = false
+                    autoSubtitleSelected = true
+                } else {
+                    tryAutoSelectPreferredSubtitleFromAvailableTracks()
+                }
             }
 
             if (showOnlyPreferredLanguagesChanged) {

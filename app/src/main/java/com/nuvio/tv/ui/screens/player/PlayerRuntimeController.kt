@@ -593,6 +593,10 @@ class PlayerRuntimeController(
     internal var autoSubtitleSelected: Boolean = false
     internal var isUserExplicitSubtitleSelection: Boolean = false
     internal var lastSubtitlePreferredLanguage: String? = null
+    /** Set when a subtitle the user picked became the preferred language, so it is not re-selected. */
+    internal var suppressSubtitleReselect: Boolean = false
+    /** Language of the last subtitle the user picked; "Always show subtitles" switches back to it. */
+    internal var lastPickedSubtitleLanguage: String? = null
     internal var lastSubtitleSecondaryLanguage: String? = null
     internal var lastUseForcedSubtitles: Boolean? = null
     internal var pendingAddonSubtitleLanguage: String? = null

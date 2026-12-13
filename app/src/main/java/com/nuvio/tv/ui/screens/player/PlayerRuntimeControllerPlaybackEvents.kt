@@ -1722,6 +1722,10 @@ fun PlayerRuntimeController.onEvent(
                 message = "index=${event.index}"
             )
             autoSubtitleSelected = true
+            persistAlwaysShowSubtitleLanguage(
+                (_uiState.value.serverSubtitleTracks.ifEmpty { _uiState.value.subtitleTracks })
+                    .firstOrNull { it.index == event.index }?.language
+            )
             pendingAddonSubtitleLanguage = null
             pendingAddonSubtitleTrackId = null
             pendingAudioSelectionAfterSubtitleRefresh = null
@@ -1744,6 +1748,7 @@ fun PlayerRuntimeController.onEvent(
                 )
             }
         }
+        PlayerEvent.OnToggleAlwaysShowSubtitles -> toggleAlwaysShowSubtitles()
         PlayerEvent.OnDisableSubtitles -> {
             logSwitchTrace(
                 stage = "event-disable-subtitles",
@@ -1776,6 +1781,7 @@ fun PlayerRuntimeController.onEvent(
                 message = "addonId=${event.subtitle.id} addonLang=${event.subtitle.lang} addonName=${event.subtitle.addonName}"
             )
             autoSubtitleSelected = true
+            persistAlwaysShowSubtitleLanguage(event.subtitle.lang)
             rememberAddonSubtitleSelection(event.subtitle)
             selectAddonSubtitle(event.subtitle)
             if (hasBurnedInServerSubtitle) clearServerSubtitle()

@@ -485,6 +485,8 @@ internal fun SubtitleSelectionOverlay(
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 SubtitleLanguageRail(
                     items = languageItems,
+                    alwaysShowSubtitles = !subtitleStyle.preferredLanguage.equals("none", ignoreCase = true),
+                    onToggleAlwaysShow = { onEvent(PlayerEvent.OnToggleAlwaysShowSubtitles) },
                     selectedLanguageKey = selectedLanguageKey,
                     listState = languageListState,
                     itemFocusRequesters = languageItemRequesters,
@@ -650,6 +652,8 @@ private fun RailFadeIn(
 @Composable
 private fun SubtitleLanguageRail(
     items: List<SubtitleLanguageRailItem>,
+    alwaysShowSubtitles: Boolean,
+    onToggleAlwaysShow: () -> Unit,
     selectedLanguageKey: String,
     listState: LazyListState,
     itemFocusRequesters: Map<String, FocusRequester>,
@@ -698,6 +702,22 @@ private fun SubtitleLanguageRail(
                     focusRequester = itemFocusRequesters[item.key],
                     onMoveRight = onMoveRight,
                     onFocused = { onLanguageFocused(item.key) }
+                )
+            }
+            item(key = "__always_show__") {
+                SubtitleLanguageCard(
+                    item = SubtitleLanguageRailItem(
+                        key = "__always_show__",
+                        label = stringResource(
+                            if (alwaysShowSubtitles) R.string.subtitle_always_show_on else R.string.subtitle_always_show_off
+                        ),
+                        count = 0
+                    ),
+                    isSelected = alwaysShowSubtitles,
+                    onClick = onToggleAlwaysShow,
+                    focusRequester = null,
+                    onMoveRight = null,
+                    onFocused = {}
                 )
             }
         }

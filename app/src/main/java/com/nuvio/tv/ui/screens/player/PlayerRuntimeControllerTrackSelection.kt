@@ -379,6 +379,29 @@ internal fun PlayerRuntimeController.refreshActiveSubtitleTrackAfterTimingChange
     }
 }
 
+/**
+ * "Always show subtitles" is on while the preferred subtitle language is not "none". The language
+ * the user picks then becomes the preferred one, so it is switched on for every video.
+ */
+internal fun PlayerRuntimeController.persistAlwaysShowSubtitleLanguage(language: String?) {
+    val code = language?.trim()?.takeIf { it.isNotBlank() }
+        ?.let { PlayerSubtitleUtils.normalizeLanguageCode(it) }
+        ?.takeIf { it.isNotBlank() && it != "none" && it != "und" }
+        ?: return
+    lastPickedSubtitleLanguage = code
+    val current = _uiState.value.subtitleStyle.preferredLanguage
+    if (current.equals("none", ignoreCase = true) || current.equals(code, ignoreCase = true)) return
+    suppressSubtitleReselect = true
+    scope.launch { playerSettingsDataStore.setSubtitlePreferredLanguage(code) }
+}
+
+internal fun PlayerRuntimeController.toggleAlwaysShowSubtitles() {
+    val on = !_uiState.value.subtitleStyle.preferredLanguage.equals("none", ignoreCase = true)
+    scope.launch {
+        playerSettingsDataStore.setSubtitlePreferredLanguage(if (on) "none" else (lastPickedSubtitleLanguage ?: "en"))
+    }
+}
+
 internal fun PlayerRuntimeController.rememberSubtitleDisabled() {
     logSwitchTrace(
         stage = "user-remember-subtitle-disabled",
