@@ -2128,9 +2128,14 @@ fun PlayerScreen(
             }
         }
 
+        val playbackSettings by viewModel.playbackSettings.collectAsState(
+            initial = com.nuvio.tv.data.local.PlayerSettings()
+        )
         // Audio track dialog
         AudioSelectionOverlay(
             visible = uiState.showAudioOverlay,
+            preferredDubLanguage = playbackSettings.preferredAudioLanguage,
+            onPreferredDubLanguageChanged = viewModel::setPreferredDubLanguage,
             tracks = uiState.serverAudioTracks.ifEmpty {
                 val variants = remember(uiState.currentStreamUrl) {
                     com.nuvio.tv.core.player.MovieBoxLanguageVariants.variantsFor(uiState.currentStreamUrl)

@@ -320,6 +320,18 @@ class PlayerViewModel @Inject constructor(
         controller.startInitialPlaybackIfNeeded()
     }
 
+    internal val playbackSettings = playerSettingsDataStore.playerSettings
+
+    internal fun setPreferredDubLanguage(language: String) {
+        viewModelScope.launch {
+            playerSettingsDataStore.setPreferredAudioLanguage(language)
+            val sourceLanguage = if (language == com.nuvio.tv.data.local.AudioLanguageOption.ORIGINAL) {
+                "Original"
+            } else java.util.Locale.forLanguageTag(language).getDisplayLanguage(java.util.Locale.ENGLISH)
+            playerSettingsDataStore.setAutoPlayAudioLanguage(sourceLanguage)
+        }
+    }
+
     fun onEvent(event: PlayerEvent) {
         controller.onEvent(event)
     }

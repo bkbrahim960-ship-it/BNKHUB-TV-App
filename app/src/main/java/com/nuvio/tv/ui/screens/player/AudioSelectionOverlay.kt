@@ -71,6 +71,8 @@ import kotlinx.coroutines.isActive
 @Composable
 internal fun AudioSelectionOverlay(
     visible: Boolean,
+    preferredDubLanguage: String,
+    onPreferredDubLanguageChanged: (String) -> Unit,
     tracks: List<TrackInfo>,
     selectedIndex: Int,
     audioDelayMs: Int,
@@ -90,6 +92,22 @@ internal fun AudioSelectionOverlay(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var languagePickerOpen by remember(visible) { mutableStateOf(false) }
+    if (visible && languagePickerOpen) {
+        com.nuvio.tv.ui.screens.settings.LanguageSelectionDialog(
+            title = stringResource(R.string.essential_audio_language),
+            selectedLanguage = preferredDubLanguage,
+            showNoneOption = false,
+            extraOptions = listOf(
+                com.nuvio.tv.data.local.AudioLanguageOption.ORIGINAL to stringResource(R.string.audio_lang_original)
+            ),
+            onLanguageSelected = {
+                it?.let(onPreferredDubLanguageChanged)
+                languagePickerOpen = false
+            },
+            onDismiss = { languagePickerOpen = false },
+        )
+    }
     val tracksFocusRequester = remember { FocusRequester() }
     val delayMinusFocusRequester = remember { FocusRequester() }
     val delayPlusFocusRequester = remember { FocusRequester() }
@@ -188,6 +206,12 @@ internal fun AudioSelectionOverlay(
                 modifier = Modifier.padding(bottom = NuvioTheme.spacing.sm)
             )
 
+            Card(onClick = { languagePickerOpen = true }) {
+                Text(
+                    text = stringResource(R.string.essential_audio_language),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                )
+            }
             Row(
                 horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md),
                 verticalAlignment = Alignment.Top,

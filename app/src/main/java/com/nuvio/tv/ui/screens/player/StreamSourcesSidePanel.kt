@@ -910,11 +910,12 @@ private fun StreamQualityPanel(
     val provider = currentStream?.addonName ?: uiState.currentStreamAddonName
     val currentKey = remember(currentStream) { currentStream?.sourceContentKey() }
 
-    val snapshot by produceState<QualitySnapshot?>(null, allStreams, currentKey, provider) {
+    val currentVideoHeight = uiState.streamInfoData?.videoHeight ?: 0
+    val snapshot by produceState<QualitySnapshot?>(null, allStreams, currentKey, provider, currentVideoHeight) {
         value = withContext(Dispatchers.Default) {
             QualitySnapshot(
                 allStreams,
-                buildQualityOptions(buildSourceRows(allStreams), currentKey, provider)
+                buildQualityOptions(buildSourceRows(allStreams), currentKey, provider, currentVideoHeight)
             )
         }
     }
@@ -1047,7 +1048,7 @@ private fun QualityOptionRow(
                     )
             )
             QualityTile(
-                label = qualityBucketShortLabel(option.bucket),
+                label = option.measuredHeight?.let { "${it}p" } ?: qualityBucketShortLabel(option.bucket),
                 format = shown.format,
                 quality = option.bucket,
                 onLight = focused

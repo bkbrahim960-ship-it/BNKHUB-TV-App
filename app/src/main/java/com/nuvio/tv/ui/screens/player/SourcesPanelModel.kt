@@ -256,7 +256,8 @@ internal class QualityOptionModel(
     /** The source selecting this entry switches to. */
     val best: SourceRowModel,
     /** The playing source when it belongs to this bucket, else null. */
-    val current: SourceRowModel?
+    val current: SourceRowModel?,
+    val measuredHeight: Int? = null,
 )
 
 /**
@@ -267,20 +268,27 @@ internal class QualityOptionModel(
 internal fun buildQualityOptions(
     rows: List<SourceRowModel>,
     currentContentKey: String?,
-    currentProvider: String?
+    currentProvider: String?,
+    currentVideoHeight: Int = 0,
 ): List<QualityOptionModel> {
     val pickOrder = compareByDescending<SourceRowModel> { it.provider == currentProvider }
         .thenByDescending { it.sizeBytes }
         .thenByDescending { it.specs.size }
         .thenByDescending { it.quality }
-    return rows.groupBy { qualityBucket(it.quality) }
+    return rows.groupBy { row ->
+        val height = if (row.quality <= 0 && row.contentKey == currentContentKey) currentVideoHeight else row.quality
+        qualityBucket(height)
+    }
         .map { (bucket, list) ->
             QualityOptionModel(
                 bucket = bucket,
                 sourceCount = list.size,
                 providerCount = list.asSequence().map { it.provider }.distinct().count(),
                 best = list.sortedWith(pickOrder).first(),
-                current = currentContentKey?.let { key -> list.firstOrNull { it.contentKey == key } }
+                current = currentContentKey?.let { key -> list.firstOrNull { it.contentKey == key } },
+                measuredHeight = currentVideoHeight.takeIf { height ->
+                    height > 0 && list.any { it.contentKey == currentContentKey && it.quality <= 0 }
+                },
             )
         }
         .sortedByDescending { it.bucket }
