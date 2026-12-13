@@ -74,6 +74,7 @@ private fun chipKey(sportId: String) = "chip|$sportId"
 private fun rowCardKey(rowKey: String, cardKey: String) = "card|$rowKey|$cardKey"
 private fun channelKey(cardKey: String) = "tv|$cardKey"
 private fun recentCardKey(cardKey: String) = "recent|$cardKey"
+private fun favoriteCardKey(cardKey: String) = "fav|$cardKey"
 
 /** Frames the entry focus keeps retrying while the page composes / the sidebar lets go. */
 private const val ENTRY_FOCUS_ATTEMPTS = 12
@@ -98,6 +99,8 @@ fun SportsScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val recentlyWatched by viewModel.recentlyWatched.collectAsStateWithLifecycle()
+    val favorites by viewModel.favorites.collectAsStateWithLifecycle()
+    val favoriteIds = remember(favorites) { favorites.map { it.preview.id }.toSet() }
 
     // Live Now refreshes only while this screen is started (visible).
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -306,6 +309,21 @@ fun SportsScreen(
                 }
             }
 
+            if (favorites.isNotEmpty() && uiState.isLiveTvSelected) {
+                item(key = "sports_favorites", contentType = "favorites") {
+                    FavoritesRow(
+                        items = favorites,
+                        horizontalPadding = horizontalPadding,
+                        requesterFor = ::requesterFor,
+                        onFocusKey = onFocusKey,
+                        onItemClick = { card ->
+                            onNavigateToDetail(card.preview.id, card.preview.apiType, SportsAddon.BASE_URL)
+                        },
+                        onToggle = viewModel::toggleFavorite
+                    )
+                }
+            }
+
             if (recentlyWatched.isNotEmpty() && (uiState.isLiveTvSelected || uiState.selectedSportId == null)) {
                 item(key = "sports_recent", contentType = "recent") {
                     RecentlyWatchedRow(
@@ -341,6 +359,8 @@ fun SportsScreen(
                     state = uiState.liveTv,
                     searchSupported = uiState.liveTvSearchSupported,
                     columns = channelColumns,
+                    favoriteIds = favoriteIds,
+                    onToggleFavorite = viewModel::toggleFavorite,
                     horizontalPadding = horizontalPadding,
                     gap = gap,
                     requesterFor = ::requesterFor,
@@ -423,6 +443,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.liveTvContent(
     state: LiveTvState,
     searchSupported: Boolean,
     columns: Int,
+    favoriteIds: Set<String>,
+    onToggleFavorite: (SportsCardModel) -> Unit,
     horizontalPadding: Dp,
     gap: Dp,
     requesterFor: (String) -> FocusRequester,
@@ -481,18 +503,28 @@ private fun androidx.compose.foundation.lazy.LazyListScope.liveTvContent(
                 ) {
                     chunk.forEach { card ->
                         val key = channelKey(card.key)
-                        ContentCard(
-                            item = card.preview,
-                            focusRequester = requesterFor(key),
-                            showImdbRatings = false,
-                            showArtworkLabels = false,
-                            onFocus = {
-                                onFocusKey(key)
-                                // Page in more channels as focus nears the end of the list.
-                                if (index >= chunks.size - 2) onLoadMore()
-                            },
-                            onClick = { onItemClick(card) }
-                        )
+                        Box {
+                            ContentCard(
+                                item = card.preview,
+                                focusRequester = requesterFor(key),
+                                showImdbRatings = false,
+                                showArtworkLabels = false,
+                                onFocus = {
+                                    onFocusKey(key)
+                                    // Page in more channels as focus nears the end of the list.
+                                    if (index >= chunks.size - 2) onLoadMore()
+                                },
+                                onLongPress = { onToggleFavorite(card) },
+                                onClick = { onItemClick(card) }
+                            )
+                            if (card.preview.id in favoriteIds) {
+                                FavoriteBadge(
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .padding(NuvioTheme.spacing.sm)
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -560,6 +592,68 @@ private fun SportsRow(
             }
         }
     }
+}
+
+/** Favourite channels: long-press (or the menu key) a card to remove it. */
+@OptIn(ExperimentalTvMaterial3Api::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun FavoritesRow(
+    items: List<SportsCardModel>,
+    horizontalPadding: Dp,
+    requesterFor: (String) -> FocusRequester,
+    onFocusKey: (String) -> Unit,
+    onItemClick: (SportsCardModel) -> Unit,
+    onToggle: (SportsCardModel) -> Unit
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = stringResource(R.string.sports_row_favorites),
+            style = NuvioTheme.textStyles.sectionTitle,
+            color = NuvioTheme.colors.TextPrimary,
+            modifier = Modifier.padding(horizontal = horizontalPadding, vertical = NuvioTheme.spacing.sm)
+        )
+        LazyRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .focusRestorer(),
+            contentPadding = PaddingValues(horizontal = horizontalPadding, vertical = NuvioTheme.spacing.sm),
+            horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md)
+        ) {
+            items(items, key = { "fav_${it.key}" }, contentType = { "sports_card" }) { card ->
+                val key = favoriteCardKey(card.key)
+                Box {
+                    ContentCard(
+                        item = card.preview,
+                        focusRequester = requesterFor(key),
+                        showImdbRatings = false,
+                        showArtworkLabels = false,
+                        onFocus = { onFocusKey(key) },
+                        onLongPress = { onToggle(card) },
+                        onClick = { onItemClick(card) }
+                    )
+                    FavoriteBadge(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(NuvioTheme.spacing.sm)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun FavoriteBadge(modifier: Modifier = Modifier) {
+    Text(
+        text = "\u2605",
+        color = NuvioTheme.colors.OnPrimary,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.Bold,
+        modifier = modifier
+            .background(NuvioTheme.colors.Primary, RoundedCornerShape(4.dp))
+            .padding(horizontal = 6.dp, vertical = 2.dp)
+    )
 }
 
 /** Live items the user played recently: long-press a card to remove it, "Clear" empties the row. */

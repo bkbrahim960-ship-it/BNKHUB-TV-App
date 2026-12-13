@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.nuvio.tv.R
 import com.nuvio.tv.core.network.NetworkResult
 import com.nuvio.tv.domain.model.Addon
+import com.nuvio.tv.data.local.FavoriteChannelsStore
 import com.nuvio.tv.data.local.RecentSportsItem
 import com.nuvio.tv.data.local.RecentSportsStore
 import com.nuvio.tv.domain.model.CatalogDescriptor
@@ -102,7 +103,8 @@ data class SportsUiState(
 class SportsViewModel @Inject constructor(
     private val addonRepository: AddonRepository,
     private val catalogRepository: CatalogRepository,
-    private val recentSportsStore: RecentSportsStore
+    private val recentSportsStore: RecentSportsStore,
+    private val favoriteChannelsStore: FavoriteChannelsStore
 ) : ViewModel() {
 
     /** Recently played live items, most recent first; empty hides the Sports "Recently watched" row. */
@@ -110,6 +112,30 @@ class SportsViewModel @Inject constructor(
         .map { items -> items.map { it.toCard() } }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Channels marked as favourite, newest first; empty hides the "Favourites" row. */
+    val favorites: StateFlow<List<SportsCardModel>> = favoriteChannelsStore.items
+        .map { items -> items.map { it.toCard() } }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Long-press / menu key on a channel card: adds or removes it from the favourites. */
+    fun toggleFavorite(card: SportsCardModel) {
+        val p = card.preview
+        viewModelScope.launch {
+            favoriteChannelsStore.toggle(
+                RecentSportsItem(
+                    id = p.id,
+                    type = p.apiType,
+                    name = p.name,
+                    poster = p.poster,
+                    logo = p.logo,
+                    addonBaseUrl = p.sourceAddonBaseUrl ?: SportsAddon.BASE_URL,
+                    timestamp = System.currentTimeMillis()
+                )
+            )
+        }
+    }
 
     fun removeRecent(id: String) {
         viewModelScope.launch { recentSportsStore.remove(id) }
