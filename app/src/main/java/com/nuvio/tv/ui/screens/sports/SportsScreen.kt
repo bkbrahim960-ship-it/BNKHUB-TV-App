@@ -323,6 +323,20 @@ fun SportsScreen(
             }
 
             if (uiState.isLiveTvSelected) {
+                // Matches live right now stay at the top, even on the default Live TV view.
+                uiState.rows.firstOrNull { it.kind == SportsRowKind.LIVE }?.let { liveRow ->
+                    item(key = "sports_live_now", contentType = "sports_row") {
+                        SportsRow(
+                            row = liveRow,
+                            horizontalPadding = horizontalPadding,
+                            requesterFor = ::requesterFor,
+                            onFocusKey = onFocusKey,
+                            onItemClick = { card ->
+                                onNavigateToDetail(card.preview.id, card.preview.apiType, SportsAddon.BASE_URL)
+                            }
+                        )
+                    }
+                }
                 liveTvContent(
                     state = uiState.liveTv,
                     searchSupported = uiState.liveTvSearchSupported,
