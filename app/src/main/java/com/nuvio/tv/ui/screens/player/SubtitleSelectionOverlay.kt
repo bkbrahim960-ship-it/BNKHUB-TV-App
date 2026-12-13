@@ -487,6 +487,8 @@ internal fun SubtitleSelectionOverlay(
                     items = languageItems,
                     alwaysShowSubtitles = !subtitleStyle.preferredLanguage.equals("none", ignoreCase = true),
                     onToggleAlwaysShow = { onEvent(PlayerEvent.OnToggleAlwaysShowSubtitles) },
+                    secondarySubtitleLanguage = subtitleStyle.secondaryPreferredLanguage,
+                    onCycleSecondarySubtitle = { onEvent(PlayerEvent.OnCycleSecondarySubtitle) },
                     selectedLanguageKey = selectedLanguageKey,
                     listState = languageListState,
                     itemFocusRequesters = languageItemRequesters,
@@ -654,6 +656,8 @@ private fun SubtitleLanguageRail(
     items: List<SubtitleLanguageRailItem>,
     alwaysShowSubtitles: Boolean,
     onToggleAlwaysShow: () -> Unit,
+    secondarySubtitleLanguage: String?,
+    onCycleSecondarySubtitle: () -> Unit,
     selectedLanguageKey: String,
     listState: LazyListState,
     itemFocusRequesters: Map<String, FocusRequester>,
@@ -715,6 +719,30 @@ private fun SubtitleLanguageRail(
                     ),
                     isSelected = alwaysShowSubtitles,
                     onClick = onToggleAlwaysShow,
+                    focusRequester = null,
+                    onMoveRight = null,
+                    onFocused = {}
+                )
+            }
+            item(key = "__second_subtitle__") {
+                val secondaryActive = !secondarySubtitleLanguage.isNullOrBlank() &&
+                    !secondarySubtitleLanguage.equals("none", ignoreCase = true) &&
+                    !secondarySubtitleLanguage.equals("forced", ignoreCase = true)
+                SubtitleLanguageCard(
+                    item = SubtitleLanguageRailItem(
+                        key = "__second_subtitle__",
+                        label = stringResource(
+                            R.string.subtitle_second_subtitle_value,
+                            if (secondaryActive) {
+                                Subtitle.languageCodeToName(PlayerSubtitleUtils.normalizeLanguageCode(secondarySubtitleLanguage.orEmpty()))
+                            } else {
+                                stringResource(R.string.subtitle_second_subtitle_off)
+                            }
+                        ),
+                        count = 0
+                    ),
+                    isSelected = secondaryActive,
+                    onClick = onCycleSecondarySubtitle,
                     focusRequester = null,
                     onMoveRight = null,
                     onFocused = {}

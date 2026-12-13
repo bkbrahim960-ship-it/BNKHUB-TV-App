@@ -727,6 +727,85 @@ class NuvioMpvSurfaceView @JvmOverloads constructor(
         }
     }
 
+    /** mpv id (and the file it belongs to) of the add-on file shown as the second subtitle. */
+    private var secondaryExternalSubtitleId: Int? = null
+    private var secondaryExternalSubtitlePath: String? = null
+
+    private fun subtitleTrackIds(): List<Int> {
+        val count = mpv.getPropertyInt("track-list/count") ?: return emptyList()
+        return (0 until count).mapNotNull { i ->
+            if (mpv.getPropertyString("track-list/$i/type")?.lowercase(Locale.US) != "sub") return@mapNotNull null
+            mpv.getPropertyInt("track-list/$i/id")
+        }
+    }
+
+    private fun removeSecondaryExternalSubtitle() {
+        val id = secondaryExternalSubtitleId ?: return
+        val path = secondaryExternalSubtitlePath
+        secondaryExternalSubtitleId = null
+        secondaryExternalSubtitlePath = null
+        // A new file has its own track ids; only remove what belongs to the file still playing.
+        if (path != null && path == mpv.getPropertyString("path")) {
+            runCatching { mpv.command("sub-remove", id.toString()) }
+        }
+    }
+
+    /** Shows the built-in track [trackId] as the second subtitle line (mpv `secondary-sid`). */
+    fun selectSecondarySubtitleTrackById(trackId: Int): Boolean {
+        if (!initialized) return false
+        return runCatching {
+            removeSecondaryExternalSubtitle()
+            mpv.setPropertyBoolean("secondary-sub-visibility", true)
+            mpv.setPropertyInt("secondary-sid", trackId)
+            true
+        }.getOrElse {
+            Log.w(TAG, "Failed to select second subtitle track id=$trackId: ${it.message}")
+            false
+        }
+    }
+
+    fun disableSecondarySubtitle(): Boolean {
+        if (!initialized) return false
+        return runCatching {
+            removeSecondaryExternalSubtitle()
+            mpv.setPropertyString("secondary-sid", "no")
+            true
+        }.getOrElse {
+            Log.w(TAG, "Failed to disable second subtitle: ${it.message}")
+            false
+        }
+    }
+
+    /** Adds [path] without selecting it as the main subtitle and shows it as the second line. */
+    fun addSecondaryExternalSubtitle(path: String, title: String?, language: String?): Boolean {
+        if (!initialized || path.isBlank()) return false
+        return runCatching {
+            removeSecondaryExternalSubtitle()
+            val before = subtitleTrackIds()
+            val mainSid = mpv.getPropertyString("sid")
+            val safeTitle = title?.takeIf { it.isNotBlank() }
+            val safeLanguage = language?.takeIf { it.isNotBlank() }
+            when {
+                safeTitle != null && safeLanguage != null -> mpv.command("sub-add", path, "auto", safeTitle, safeLanguage)
+                safeTitle != null -> mpv.command("sub-add", path, "auto", safeTitle)
+                else -> mpv.command("sub-add", path, "auto")
+            }
+            val newId = subtitleTrackIds().firstOrNull { it !in before } ?: return@runCatching false
+            secondaryExternalSubtitleId = newId
+            secondaryExternalSubtitlePath = mpv.getPropertyString("path")
+            mpv.setPropertyBoolean("secondary-sub-visibility", true)
+            mpv.setPropertyInt("secondary-sid", newId)
+            // "auto" can pick the new file as the main subtitle when none was chosen; put the main line back.
+            if (mpv.getPropertyString("sid")?.toIntOrNull() == newId) {
+                mpv.setPropertyString("sid", mainSid?.takeIf { it.isNotBlank() } ?: "no")
+            }
+            true
+        }.getOrElse {
+            Log.w(TAG, "Failed to add second subtitle: ${it.message}")
+            false
+        }
+    }
+
     /** Removes an external subtitle track added with [replaceExternalSubtitle]. */
     fun removeSubtitleTrack(trackId: Int): Boolean {
         if (!initialized) return false

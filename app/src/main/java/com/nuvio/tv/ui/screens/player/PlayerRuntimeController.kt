@@ -598,6 +598,12 @@ class PlayerRuntimeController(
     /** Language of the last subtitle the user picked; "Always show subtitles" switches back to it. */
     internal var lastPickedSubtitleLanguage: String? = null
     internal var lastSubtitleSecondaryLanguage: String? = null
+    /** ExoPlayer: the second subtitle line, drawn in its own overlay view. */
+    internal val secondaryExoSubtitles = SecondaryExoSubtitleOverlay()
+    /** Language of the second subtitle being shown, so a slow download is dropped when it changes. */
+    internal var secondarySubtitleRequested: String? = null
+    /** Stream and engine the remembered second subtitle was applied to. */
+    internal var secondarySubtitleAppliedKey: String? = null
     internal var lastUseForcedSubtitles: Boolean? = null
     internal var pendingAddonSubtitleLanguage: String? = null
     internal var pendingAddonSubtitleTrackId: String? = null
@@ -835,6 +841,7 @@ class PlayerRuntimeController(
         // causing the resume seek to be silently lost when ExoPlayer's STATE_READY
         // fired before the DB read completed.
         observeSubtitleSettings()
+        observeSecondarySubtitle()
         if (contentType.equals("cloud", ignoreCase = true)) {
             initializeCloudPlaybackSequence()
         } else {

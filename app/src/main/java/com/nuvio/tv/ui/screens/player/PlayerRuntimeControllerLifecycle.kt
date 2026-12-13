@@ -15,6 +15,8 @@ internal fun PlayerRuntimeController.releasePlayer(
     keepTorrentStream: Boolean = false
 ) {
     logScrobbleDiagnostic("release_player", "flushPlaybackState=$flushPlaybackState")
+    stopSecondarySubtitle()
+    secondarySubtitleAppliedKey = null
 
     // Preserve current subtitle selection across any rebuild. When the user explicitly
     // selected a track, persistedTrackPreference was nulled and the choice lives only

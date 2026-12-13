@@ -1749,6 +1749,7 @@ fun PlayerRuntimeController.onEvent(
             }
         }
         PlayerEvent.OnToggleAlwaysShowSubtitles -> toggleAlwaysShowSubtitles()
+        PlayerEvent.OnCycleSecondarySubtitle -> cycleSecondarySubtitle()
         PlayerEvent.OnDisableSubtitles -> {
             logSwitchTrace(
                 stage = "event-disable-subtitles",
