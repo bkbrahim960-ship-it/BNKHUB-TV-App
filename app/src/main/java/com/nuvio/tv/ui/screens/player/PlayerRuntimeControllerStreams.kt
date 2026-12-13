@@ -1028,6 +1028,16 @@ internal fun PlayerRuntimeController.switchToSourceStream(
     val playbackHeaders = currentHeaders
     persistSelectedStreamForReuse(stream = stream, url = playbackUrl, headers = playbackHeaders)
     persistStreamRouteState(stream, isTorrent = false)
+    if (manualPickPending) {
+        // The user picked this source: a failure tries the other links, at most a few, each once.
+        manualPickPending = false
+        manualFallbackActive = true
+        sourceFallbackJob?.cancel()
+        autoSelectedSourceUrl = playbackUrl
+        sourceFallbackAttempts = 0
+        sourceFallbackTriedKeys.clear()
+        sourceFallbackTriedKeys += stream.sourceFallbackKey()
+    }
 
     // Reset stream-state error flags for the new stream.
     hasRetriedCurrentStreamAfter416 = false

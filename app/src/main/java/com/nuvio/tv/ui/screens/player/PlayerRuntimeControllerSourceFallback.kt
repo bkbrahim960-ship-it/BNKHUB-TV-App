@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+private const val MANUAL_PICK_FALLBACK_MAX_SOURCES = 5
 private const val SOURCE_FALLBACK_POLL_COUNT = 30
 private const val SOURCE_FALLBACK_POLL_INTERVAL_MS = 500L
 
@@ -49,6 +50,8 @@ internal fun PlayerRuntimeController.restartSourceFallback(
     autoSelection: SourceFallbackHandoff.TriedSources?
 ) {
     sourceFallbackJob?.cancel()
+    manualFallbackActive = false
+    manualPickPending = false
     autoSelectedSourceUrl = playbackUrl.takeIf { url ->
         autoSelection != null && url.isNotBlank() && !url.startsWith("torrent://")
     }
@@ -79,11 +82,13 @@ internal fun PlayerRuntimeController.showErrorUnlessSourceFallback(errorMessage:
  */
 internal fun PlayerRuntimeController.tryFallbackToNextSourceAfterError(errorMessage: String): Boolean {
     if (sourceFallbackJob?.isActive == true) return true
-    if (!streamAutoPlayFallbackActive || autoSwitchInternalPlayerOnErrorEnabled) return false
+    val manualPick = manualFallbackActive
+    if (!manualPick && (!streamAutoPlayFallbackActive || autoSwitchInternalPlayerOnErrorEnabled)) return false
+    val maxSources = if (manualPick) MANUAL_PICK_FALLBACK_MAX_SOURCES else streamAutoPlayFallbackMaxSources
     if (hasRenderedFirstFrame && !tunneledFirstFrameAssumed) return false
     val failedUrl = currentStreamUrl
     if (failedUrl.isBlank() || failedUrl != autoSelectedSourceUrl) return false
-    if (sourceFallbackAttempts >= streamAutoPlayFallbackMaxSources) {
+    if (sourceFallbackAttempts >= maxSources) {
         // The last source tried was saved for reuse when it started playing, but it failed.
         streamCacheKey?.let { key -> scope.launch { streamLinkCacheDataStore.remove(key) } }
         return false
@@ -99,13 +104,23 @@ internal fun PlayerRuntimeController.tryFallbackToNextSourceAfterError(errorMess
 
     sourceFallbackJob = scope.launch {
         showRecoveryOverlay()
+        _uiState.update { it.copy(loadingMessage = context.getString(R.string.player_source_failed_trying_next)) }
         // Joins the shared source search, so results the stream screen already found are reused.
         loadSourceStreams(forceRefresh = false)
-        val settings = playerSettingsDataStore.playerSettings.first()
+        val loadedSettings = playerSettingsDataStore.playerSettings.first()
+        // A source the user picked falls back to the best other source whatever the auto-play mode is.
+        val settings = if (manualPick) {
+            loadedSettings.copy(
+                streamAutoPlayMode = com.nuvio.tv.data.local.StreamAutoPlayMode.FIRST_STREAM,
+                streamAutoPlaySource = com.nuvio.tv.data.local.StreamAutoPlaySource.ALL_SOURCES
+            )
+        } else {
+            loadedSettings
+        }
         val installedAddonNames = streamAddonsFor(videoId).map { it.displayName }.toSet()
 
         var polls = 0
-        while (sourceFallbackAttempts < streamAutoPlayFallbackMaxSources) {
+        while (sourceFallbackAttempts < maxSources) {
             val sources = _uiState.value
             val next = nextSourceFallbackCandidate(
                 streams = sources.sourceAllStreams,
@@ -114,7 +129,8 @@ internal fun PlayerRuntimeController.tryFallbackToNextSourceAfterError(errorMess
                 triedKeys = sourceFallbackTriedKeys,
                 failedAddonName = failedAddonName,
                 failedInfoHash = failedInfoHash,
-                avoidUhd = uhdVideoDecoderFailed
+                avoidUhd = uhdVideoDecoderFailed,
+                failedUrl = failedUrl
             )
             if (next == null) {
                 val searchDone = !sources.isLoadingSourceStreams &&
@@ -141,6 +157,7 @@ internal fun PlayerRuntimeController.tryFallbackToNextSourceAfterError(errorMess
             switchToSourceStream(playable)
             autoSelectedSourceUrl = currentStreamUrl
             sourceFallbackTriedKeys += "url:$currentStreamUrl"
+            sourceFallbackTriedKeys += playable.sourceFallbackKey()
             return@launch
         }
 
@@ -169,15 +186,34 @@ internal fun nextSourceFallbackCandidate(
     triedKeys: Set<String>,
     failedAddonName: String?,
     failedInfoHash: String?,
-    avoidUhd: Boolean = false
+    avoidUhd: Boolean = false,
+    failedUrl: String? = null
 ): Stream? {
     val uhdRegex = Regex("""\b(2160p?|4k|uhd)\b""", RegexOption.IGNORE_CASE)
+    val failedLinkKey = failedUrl?.takeIf { it.isNotBlank() }?.let { linkIdentity(it) }
     val untried = streams.filterNot { stream ->
-        (avoidUhd && uhdRegex.containsMatchIn("${stream.name.orEmpty()} ${stream.description.orEmpty()}")) ||
+        (failedLinkKey != null && stream.addonName == failedAddonName &&
+            stream.getStreamUrl()?.let { linkIdentity(it) } == failedLinkKey) ||
+            (avoidUhd && uhdRegex.containsMatchIn("${stream.name.orEmpty()} ${stream.description.orEmpty()}")) ||
             stream.sourceFallbackKey() in triedKeys ||
             (failedInfoHash != null && stream.addonName == failedAddonName &&
                 stream.getEffectiveInfoHash().equals(failedInfoHash, ignoreCase = true))
     }
+    // PixelDrain links are blocked by hotlink protection (403) most of the time, so they go last.
+    val (pixeldrain, others) = untried.partition { it.isPixelDrainLink() }
+    return selectNextFallback(others, settings, installedAddonNames)
+        ?: selectNextFallback(pixeldrain, settings, installedAddonNames)
+}
+
+private fun Stream.isPixelDrainLink(): Boolean =
+    getStreamUrl()?.contains("pixeldrain", ignoreCase = true) == true
+
+private fun selectNextFallback(
+    untried: List<Stream>,
+    settings: PlayerSettings,
+    installedAddonNames: Set<String>
+): Stream? {
+    if (untried.isEmpty()) return null
     return StreamAutoPlaySelector.selectAutoPlayStream(
         streams = untried,
         mode = settings.streamAutoPlayMode,
@@ -192,7 +228,11 @@ internal fun nextSourceFallbackCandidate(
 /** Identifies a source across fresh, prepared and resolved copies of the same stream. */
 internal fun Stream.sourceFallbackKey(): String =
     getEffectiveInfoHash()?.lowercase()?.let { hash -> "torrent:$addonName:$hash:${getEffectiveFileIdx() ?: -1}" }
-        ?: getStreamUrl()?.let { url -> "url:$url" }
+        // Signed (X-Amz / R2) links change on every fetch, so a link is keyed by provider, title,
+        // file name and the URL without its query, never by the full URL.
+        ?: getStreamUrl()?.let { url ->
+            "link:$addonName:${name.orEmpty()}:${behaviorHints?.filename.orEmpty()}:${linkIdentity(url)}"
+        }
         ?: "meta:$addonName:${name.orEmpty()}:${description.orEmpty()}"
 
 private const val SLOW_LINK_WINDOW_MS = 20_000L
@@ -285,3 +325,6 @@ private fun PlayerRuntimeController.trySwitchToSmallerSource(slowUrl: String) {
         }
     }
 }
+
+/** The link without its query and fragment, which carry the changing signature. */
+internal fun linkIdentity(url: String): String = url.substringBefore('#').substringBefore('?')
