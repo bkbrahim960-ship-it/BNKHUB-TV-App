@@ -1,6 +1,6 @@
 {
   "name": "CinemaOS Sources",
-  "version": "1.1.2",
+  "version": "1.1.3",
   "description": "CinemaOS on-device scrapers ported from the CinemaOS phone app",
   "author": "CinemaOS",
   "scrapers": [
@@ -8,7 +8,7 @@
       "id": "cinemaos-megaplay",
       "name": "CinemaOS \u00b7 MegaPlay",
       "description": "MegaPlay anime HLS (SUB / DUB) for Kitsu, AniList, MAL and TMDB ids",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "filename": "cinemaos-megaplay.js",
       "supportedTypes": [
         "movie",
@@ -22,7 +22,7 @@
       "id": "cinemaos-anikoto",
       "name": "CinemaOS \u00b7 Anikoto",
       "description": "Anikoto anime multi-server HLS (SUB / DUB / hard-sub)",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "filename": "cinemaos-anikoto.js",
       "supportedTypes": [
         "movie",
@@ -36,7 +36,7 @@
       "id": "cinemaos-animesalt",
       "name": "CinemaOS \u00b7 AnimeSalt",
       "description": "AnimeSalt anime HLS (multi-audio)",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "filename": "cinemaos-animesalt.js",
       "supportedTypes": [
         "movie",
@@ -50,7 +50,7 @@
       "id": "cinemaos-animeworld",
       "name": "CinemaOS \u00b7 AnimeWorld",
       "description": "AnimeWorld anime (Hindi / multi-audio)",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "filename": "cinemaos-animeworld.js",
       "supportedTypes": [
         "movie",
@@ -64,7 +64,7 @@
       "id": "cinemaos-kickassanime",
       "name": "CinemaOS \u00b7 KickAssAnime",
       "description": "KickAssAnime HLS with soft subs",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "filename": "cinemaos-kickassanime.js",
       "supportedTypes": [
         "movie",
@@ -78,7 +78,7 @@
       "id": "cinemaos-anizone",
       "name": "CinemaOS \u00b7 AniZone",
       "description": "AniZone anime HLS (multi-audio: Japanese / English / German)",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "filename": "cinemaos-anizone.js",
       "supportedTypes": [
         "movie",
@@ -92,7 +92,7 @@
       "id": "cinemaos-reanime",
       "name": "CinemaOS \u00b7 Reanime",
       "description": "Reanime dual-audio MKV (Sub / Dub)",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "filename": "cinemaos-reanime.js",
       "supportedTypes": [
         "movie",

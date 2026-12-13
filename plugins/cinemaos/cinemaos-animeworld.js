@@ -99,6 +99,22 @@ async function resolveTargets(tmdbId, mediaType, season, episode) {
     if (!Array.isArray(list)) return [];
     var out = [];
     var s = Number(season) || 1;
+    // ARM often files every cour of a show under TMDB season 1 (The Apothecary Diaries), so later
+    // seasons matched nothing. With no entry for this season, the s-th TV entry (oldest first) stands for it.
+    list = (function (l, n) {
+      var tv = l.filter(function (e) { return e && (e.media === 'TV' || e.media === 'ONA') && (e.kitsu || e.anilist || e.myanimelist); });
+      if (n < 2 || tv.length < n) return l;
+      if (tv.some(function (e) { return e['themoviedb-season'] === n; })) return l;
+      var key = function (e) { return Number(e.anilist || e.myanimelist || e.kitsu || 0); };
+      var pick = tv.slice().sort(function (a, b) { return key(a) - key(b); })[n - 1];
+      return l.map(function (e) {
+        if (e !== pick) return e;
+        var c = {};
+        for (var k in e) c[k] = e[k];
+        c['themoviedb-season'] = n;
+        return c;
+      });
+    })(list, s);
     list.forEach(function (e) {
       if (!e || !(e.kitsu || e.anilist || e.myanimelist)) return;
       if (mediaType === 'movie') {
