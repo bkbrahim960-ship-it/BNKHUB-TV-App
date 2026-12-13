@@ -1436,7 +1436,7 @@ private fun MetaDetailsContent(
     val episodeFilterFocusRequester = remember { FocusRequester() }
     val showEpisodeFilter = episodesForSeason.isNotEmpty() && (
         episodesForSeason.size >= 30 ||
-            com.nuvio.tv.ui.components.ProviderContentFilter.isAnimeContent(meta.type, meta.id, meta.genres.joinToString(","))
+            com.nuvio.tv.ui.components.ProviderContentFilter.isAnimeContent(meta.type.toApiString(), meta.id, meta.genres.joinToString(","))
         )
     val rangePillsFocusRequester = remember { FocusRequester() }
     var rangePillsVisible by remember { mutableStateOf(false) }
