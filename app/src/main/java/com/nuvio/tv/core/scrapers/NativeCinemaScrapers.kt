@@ -6,6 +6,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
@@ -73,10 +74,15 @@ class NativeCinemaScrapers @Inject constructor(private val http: CinemaHttp) {
             return results
         }
 
+        // Torrentio is the last resort: it runs only after every other source finished with no links.
+        val lastResort = only.filter { it.id == TORRENTIO_ID }
+        val regular = only.filter { it.id != TORRENTIO_ID }
+        val foundAny = java.util.concurrent.atomic.AtomicBoolean(false)
         if (sequential) {
-            for (scraper in only) {
+            for (scraper in regular) {
                 val results = run(scraper)
                 if (results.isNotEmpty()) {
+                    foundAny.set(true)
                     send(scraper to results)
                     if (stopAfterFirstResult) break
                 }
@@ -85,11 +91,11 @@ class NativeCinemaScrapers @Inject constructor(private val http: CinemaHttp) {
             // Movy and HdHub outrank Wing and MovieBox: the lower tier still runs in parallel, but its results
             // are held back (at most PRIORITY_WAIT_MS) until Movy and HdHub have finished, so a fast MovieBox
             // can't win auto-play over HdHub.
-            val priorityScrapers = only.filter { it.id.isPriorityTier() }
+            val priorityScrapers = regular.filter { it.id.isPriorityTier() }
             val pending = java.util.concurrent.atomic.AtomicInteger(priorityScrapers.size)
             val priorityDone = kotlinx.coroutines.CompletableDeferred<Unit>()
             if (priorityScrapers.isEmpty()) priorityDone.complete(Unit)
-            only.forEachIndexed { index, scraper ->
+            regular.mapIndexed { index, scraper ->
                 launch {
                     if (index > 0) delay(index * 30L)
                     val isPriority = scraper.id.isPriorityTier()
@@ -99,9 +105,16 @@ class NativeCinemaScrapers @Inject constructor(private val http: CinemaHttp) {
                         if (isPriority && pending.decrementAndGet() <= 0) priorityDone.complete(Unit)
                     }
                     if (results.isEmpty()) return@launch
+                    foundAny.set(true)
                     if (!isPriority) withTimeoutOrNull(PRIORITY_WAIT_MS) { priorityDone.await() }
                     send(scraper to results)
                 }
+            }.joinAll()
+        }
+        if (!foundAny.get()) {
+            for (scraper in lastResort) {
+                val results = run(scraper)
+                if (results.isNotEmpty()) send(scraper to results)
             }
         }
     }
@@ -113,6 +126,7 @@ class NativeCinemaScrapers @Inject constructor(private val http: CinemaHttp) {
         const val TAG = "NativeCinemaScrapers"
         /** The one native source that answers for anime (its results are not dropped by the ARM anime check). */
         const val ANIME_NATIVE_ID = "cinemaos-animesalt"
+        const val TORRENTIO_ID = "cinemaos-torrentio"
         const val PRIORITY_WAIT_MS = 7_000L
     }
 }
