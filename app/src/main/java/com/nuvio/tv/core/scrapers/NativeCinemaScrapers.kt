@@ -17,7 +17,7 @@ import javax.inject.Singleton
  */
 @Singleton
 class NativeCinemaScrapers @Inject constructor(private val http: CinemaHttp) {
-    /** Priority order: Movy > HdHub > Wing > MovieBox > HDhub4u > 4KHDHub > VegaMovies > Movies4u > Hindmoviez > NetMovie > DesiFlix. */
+    /** Priority order: Movy > HdHub > Wing > MovieBox > HDhub4u > 4KHDHub > VegaMovies > Movies4u > Hindmoviez > MoviesDrive > NetMovie > DesiFlix > AnimeSalt > Torrentio. */
     val providers: List<CinemaScraper> = listOf(
         MovyScraper(http),
         HdHubScraper(http),
@@ -28,8 +28,13 @@ class NativeCinemaScrapers @Inject constructor(private val http: CinemaHttp) {
         VegaMoviesScraper(http),
         Movies4uScraper(http),
         HindmoviezScraper(http),
+        MoviesDriveScraper(http),
         NetMovieScraper(http),
-        DesiFlixScraper(http)
+        DesiFlixScraper(http),
+        // Anime catalogue (runs only for TMDB titles ARM maps to anime; exempt from the anime result drop below).
+        AnimeSaltScraper(http),
+        // Torrents only (P2P / debrid): last, never preferred by auto-play.
+        TorrentioScraper(http)
     )
 
     /** Movies and non-anime series only (anime ids belong to the anime JS plugins). */
@@ -64,7 +69,7 @@ class NativeCinemaScrapers @Inject constructor(private val http: CinemaHttp) {
                 android.util.Log.w(TAG, "${scraper.name} failed: ${e.message}")
                 emptyList()
             }
-            if (results.isNotEmpty() && anime?.await() == true) return emptyList()
+            if (results.isNotEmpty() && anime?.await() == true && scraper.id != ANIME_NATIVE_ID) return emptyList()
             return results
         }
 
@@ -106,6 +111,8 @@ class NativeCinemaScrapers @Inject constructor(private val http: CinemaHttp) {
 
     private companion object {
         const val TAG = "NativeCinemaScrapers"
+        /** The one native source that answers for anime (its results are not dropped by the ARM anime check). */
+        const val ANIME_NATIVE_ID = "cinemaos-animesalt"
         const val PRIORITY_WAIT_MS = 7_000L
     }
 }

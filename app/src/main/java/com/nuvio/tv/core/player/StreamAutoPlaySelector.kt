@@ -347,5 +347,7 @@ fun autoPlayProviderRank(addonName: String): Int = when {
     addonName.contains("HdHub", true) -> 3
     addonName.contains("Wing", true) -> 2
     addonName.contains("MovieBox", true) -> 1
+    // Torrents (P2P / debrid) only when nothing direct is left.
+    addonName.contains("Torrentio", true) -> -1
     else -> 0
 }
