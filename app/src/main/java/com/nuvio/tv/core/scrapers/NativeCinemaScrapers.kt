@@ -21,7 +21,6 @@ class NativeCinemaScrapers @Inject constructor(private val http: CinemaHttp) {
     val providers: List<CinemaScraper> = listOf(
         MovyScraper(http),
         HdHubScraper(http),
-        WingScraper(http),
         MovieBoxScraper(http),
         // Direct-link site scrapers (HubCloud / Google MKV): lowest priority, after the established four.
         Hdhub4uScraper(http),

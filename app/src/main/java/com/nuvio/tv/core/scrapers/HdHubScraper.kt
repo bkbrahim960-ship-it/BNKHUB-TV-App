@@ -1,6 +1,7 @@
 package com.nuvio.tv.core.scrapers
 
 import com.nuvio.tv.domain.model.LocalScraperResult
+import kotlinx.coroutines.async
 import org.json.JSONObject
 
 /**
@@ -9,6 +10,7 @@ import org.json.JSONObject
  * keeps only the playable ones, 1080p first, then 720p, then 4K, then the rest.
  */
 class HdHubScraper(private val http: CinemaHttp) : CinemaScraper {
+    private val resolver = HubResolver(http)
     override val id = "cinemaos-hdhub"
     override val name = "CinemaOS · HdHub"
     override val description = "HDHub direct MKV / MP4 links"
@@ -75,11 +77,27 @@ class HdHubScraper(private val http: CinemaHttp) : CinemaScraper {
             if (!matchesRequest(file, brief.title, brief.year, req)) continue
             all += Cand(url, n, if (n > 0) (if (n >= 2160) "4K" else "${n}p") else "HD", file, size, host, headers, lang, false)
         }
-        val cands = all
+        val usable = all
             .filter { !Regex("download only", RegexOption.IGNORE_CASE).containsMatchIn(it.host + " " + it.label) }
+        // The addon now answers mostly with HubCloud / HubDrive pages (HTML, never media): they go through the same
+        // HubCloud resolver 4KHDHub uses, in parallel with the probes of the direct links.
+        val pages = usable.filter { !it.isHls && PAGE_LINK.containsMatchIn(it.url) }
+            .sortedBy { rank(it.n) }.take(MAX_PAGES)
+        val cands = usable
+            .filter { it.isHls || !PAGE_LINK.containsMatchIn(it.url) }
             .sortedBy { rank(it.n) }
             .take(MAX_CANDIDATES)
 
+        return kotlinx.coroutines.coroutineScope {
+        val resolvedLater = async {
+            if (pages.isEmpty()) return@async emptyList()
+            val hubCands = ArrayList<HubCand>()
+            parallelUntil<Cand, List<HubCand>>(pages, timeoutMs = 12_000) { c ->
+                resolver.resolve(c.url).map { HubCand(it, it.file ?: c.label, c.n, it.size ?: c.size.ifEmpty { null }, c.language.orEmpty()) }
+                    .takeIf { it.isNotEmpty() }
+            }.forEach { hubCands += it }
+            http.verifyAndMap(hubCands, "HDHub", timeoutMs = 9_000)
+        }
         // All candidates probed concurrently; stop once enough are verified.
         val ok = parallelUntil<Cand, Cand>(
             items = cands,
@@ -93,7 +111,7 @@ class HdHubScraper(private val http: CinemaHttp) : CinemaScraper {
             if (good) c else null
         }
 
-        return ok.sortedBy { rank(it.n) }.map { x ->
+        val direct = ok.sortedBy { rank(it.n) }.map { x ->
             LocalScraperResult(
                 name = "HDHub · ${x.host} · ${x.quality}",
                 title = x.label.replace(Regex("\\.(mkv|mp4|avi|webm|m4v)$", RegexOption.IGNORE_CASE), "").replace('.', ' ').replace('_', ' ').trim(),
@@ -105,6 +123,8 @@ class HdHubScraper(private val http: CinemaHttp) : CinemaScraper {
                 type = if (x.isHls) "hls" else if (Regex("\\.mp4(\\?|&|$)", RegexOption.IGNORE_CASE).containsMatchIn(x.url)) "mp4" else "mkv",
                 headers = x.headers
             )
+        }
+        resolvedLater.await() + direct
         }
     }
 
@@ -166,5 +186,10 @@ class HdHubScraper(private val http: CinemaHttp) : CinemaScraper {
         val consecutiveTimeouts = java.util.concurrent.atomic.AtomicInteger(0)
         const val BASE = "https://hdhub.thevolecitor.qzz.io/eyJ0b3Jib3giOiJ1bnNldCIsInF1YWxpdGllcyI6IjIxNjBwLDEwODBwLDcyMHAiLCJzb3J0IjoiZGVzYyJ9"
         const val MAX_CANDIDATES = 80
+        const val MAX_PAGES = 6
+        val PAGE_LINK = Regex(
+            "^https?://[^/]*(hubdrive|hubcdn|hblinks|greenmotors)[^/]*/|^https?://[^/]*hubcloud[^/]*/(drive|video|file)/",
+            RegexOption.IGNORE_CASE
+        )
     }
 }
