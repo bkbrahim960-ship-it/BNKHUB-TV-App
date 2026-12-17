@@ -18,7 +18,7 @@ import javax.inject.Singleton
  */
 @Singleton
 class NativeCinemaScrapers @Inject constructor(private val http: CinemaHttp) {
-    /** Priority order: Movy > HdHub > Wing > MovieBox > HDhub4u > 4KHDHub > VegaMovies > Movies4u > Hindmoviez > MoviesDrive > NetMovie > DesiFlix > AnimeSalt > Torrentio. */
+    /** Priority order: Movy > HdHub > Wing > MovieBox > HDhub4u > 4KHDHub > VegaMovies > Movies4u > Hindmoviez > MoviesDrive > VidRock > Punkflix > PurStream > 111477 > NetMovie > DesiFlix > AnimeSalt > Torrentio. */
     val providers: List<CinemaScraper> = listOf(
         MovyScraper(http),
         HdHubScraper(http),
@@ -30,6 +30,10 @@ class NativeCinemaScrapers @Inject constructor(private val http: CinemaHttp) {
         Movies4uScraper(http),
         HindmoviezScraper(http),
         MoviesDriveScraper(http),
+        VidRockScraper(http),
+        PunkflixScraper(http),
+        PurStreamScraper(http),
+        Addon111477Scraper(http),
         NetMovieScraper(http),
         DesiFlixScraper(http),
         // Anime catalogue (runs only for TMDB titles ARM maps to anime; exempt from the anime result drop below).
