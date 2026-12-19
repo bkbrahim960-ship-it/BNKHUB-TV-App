@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="music_title">Music</string>
+    <string name="music_search_hint">Search songs, artists or albums</string>
+    <string name="music_home_failed">Music couldn\'t load right now. Check your connection and try again.</string>
+    <string name="music_search_failed">Search couldn\'t reach the music service. Try again in a moment.</string>
+    <string name="music_no_results">Nothing matched that search.</string>
+    <string name="music_retry">Try again</string>
+    <string name="music_back">Back</string>
+    <string name="music_play_all">Play all</string>
+    <string name="music_songs">Songs</string>
+    <string name="music_up_next">Up next</string>
+    <string name="music_now_playing">Now playing</string>
+    <string name="music_play">Play</string>
+    <string name="music_pause">Pause</string>
+    <string name="music_next">Next song</string>
+    <string name="music_previous">Previous song</string>
+    <string name="music_stop">Stop music</string>
+    <string name="music_show_player">Show player</string>
+    <string name="music_paste_play">Play this YouTube link</string>
+    <string name="music_in_screen_note">Songs play in YouTube\'s player and stop when you leave Music.</string>
+    <string name="music_held_for_video">Music paused while a video plays.</string>
+    <string name="music_error_unsupported">Music isn\'t available on this device yet.</string>
+    <string name="music_error_load">YouTube\'s player couldn\'t load. Check your connection.</string>
+    <string name="music_error_not_embeddable">This song\'s owner doesn\'t allow it to play outside YouTube.</string>
+    <string name="music_error_removed">This song was removed from YouTube.</string>
+    <string name="music_error_generic">This song couldn\'t be played.</string>
+    <string name="music_kind_album">Album</string>
+    <string name="music_kind_artist">Artist</string>
+    <string name="music_kind_playlist">Playlist</string>
+    <string name="music_kind_video">Video</string>
+</resources>

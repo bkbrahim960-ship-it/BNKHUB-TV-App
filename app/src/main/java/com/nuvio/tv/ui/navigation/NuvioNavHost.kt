@@ -148,7 +148,7 @@ private fun PlaybackNavHost(
     fun isRootRoute(route: String): Boolean =
         route == Screen.Home.route || route == Screen.Search.route || route == Screen.Library.route ||
             route == Screen.Settings.route || route == Screen.Discover.route || route == Screen.Anime.route ||
-            route == Screen.Sports.route || route == Screen.Calendar.route || route == Screen.MyShowsCalendar.route
+            route == Screen.Sports.route || route == Screen.Music.route || route == Screen.Calendar.route || route == Screen.MyShowsCalendar.route
 
     fun isPlayerToStream(from: String, to: String): Boolean {
         return from.startsWith("player/") && to.startsWith("stream/")
@@ -387,6 +387,10 @@ private fun PlaybackNavHost(
                     navController.navigate(Screen.CatalogSeeAll.createRoute(catalogId, addonId, type))
                 }
             )
+        }
+
+        rootComposable(Screen.Music.route, withTopInset = false) {
+            com.nuvio.tv.ui.screens.music.MusicScreen()
         }
 
         rootComposable(Screen.Sports.route, withTopInset = false) {
