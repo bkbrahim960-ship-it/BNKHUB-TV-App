@@ -1,0 +1,399 @@
+name: Sync Upstream
+
+on:
+  schedule:
+    # Run once every day at 04:00 UTC
+    - cron: "0 4 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Check and test-merge upstream updates without pushing any changes"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: upstream-sync
+  cancel-in-progress: false
+
+env:
+  UPSTREAM_URL: https://github.com/cinema-os/CinemaOS-TV-App.git
+  UPSTREAM_BRANCH: cinemaos
+  MIRROR_BRANCH: cinemaos
+  CUSTOM_BRANCH: main
+  SYNC_LABEL: sync-conflict
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.CUSTOM_BRANCH }}
+          fetch-depth: 0
+          token: ${{ secrets.SYNC_PAT || secrets.GITHUB_TOKEN }}
+          persist-credentials: true
+
+      - name: Configure Git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Fetch upstream and mirror branches
+        id: fetch
+        env:
+          DRY_RUN: ${{ inputs.dry_run || false }}
+        run: |
+          set -euo pipefail
+
+          # Add or update upstream remote (read-only usage)
+          if git remote get-url upstream >/dev/null 2>&1; then
+            git remote set-url upstream "$UPSTREAM_URL"
+          else
+            git remote add upstream "$UPSTREAM_URL"
+          fi
+
+          git fetch origin "$CUSTOM_BRANCH" "$MIRROR_BRANCH" --no-tags
+          git fetch upstream "$UPSTREAM_BRANCH" --no-tags
+
+          # Fetch upstream tags without forcing overwrites
+          TAG_WARNING=""
+          if ! git fetch upstream --tags 2>"$RUNNER_TEMP/tag_fetch.err"; then
+            TAG_WARNING="$(cat "$RUNNER_TEMP/tag_fetch.err")"
+            echo "::warning::Some upstream tags could not be fetched without overwriting existing tags."
+          fi
+
+          UPSTREAM_SHA="$(git rev-parse "upstream/$UPSTREAM_BRANCH")"
+          UPSTREAM_SHORT="$(git rev-parse --short "upstream/$UPSTREAM_BRANCH")"
+          MIRROR_SHA="$(git rev-parse "origin/$MIRROR_BRANCH")"
+          CUSTOM_SHA="$(git rev-parse "origin/$CUSTOM_BRANCH")"
+
+          {
+            echo "upstream_sha=$UPSTREAM_SHA"
+            echo "upstream_short=$UPSTREAM_SHORT"
+            echo "mirror_sha=$MIRROR_SHA"
+            echo "custom_sha=$CUSTOM_SHA"
+            echo "tag_warning=$([ -n "$TAG_WARNING" ] && echo true || echo false)"
+          } >> "$GITHUB_OUTPUT"
+
+          # Verify whether upstream history is a clean fast-forward of mirror branch
+          if [ "$MIRROR_SHA" = "$UPSTREAM_SHA" ]; then
+            echo "mirror_state=up_to_date" >> "$GITHUB_OUTPUT"
+          elif git merge-base --is-ancestor "$MIRROR_SHA" "$UPSTREAM_SHA"; then
+            echo "mirror_state=behind" >> "$GITHUB_OUTPUT"
+          else
+            echo "mirror_state=diverged" >> "$GITHUB_OUTPUT"
+          fi
+
+          # Verify whether upstream commits are already integrated into custom branch
+          if git merge-base --is-ancestor "$UPSTREAM_SHA" "$CUSTOM_SHA"; then
+            echo "custom_state=up_to_date" >> "$GITHUB_OUTPUT"
+          else
+            echo "custom_state=behind" >> "$GITHUB_OUTPUT"
+          fi
+
+          echo "Upstream ($UPSTREAM_BRANCH): $UPSTREAM_SHA"
+          echo "Mirror   ($MIRROR_BRANCH):   $MIRROR_SHA"
+          echo "Custom   ($CUSTOM_BRANCH):   $CUSTOM_SHA"
+
+      - name: Synchronize mirror branch and tags
+        id: mirror_sync
+        env:
+          DRY_RUN: ${{ inputs.dry_run || false }}
+          MIRROR_STATE: ${{ steps.fetch.outputs.mirror_state }}
+          UPSTREAM_SHA: ${{ steps.fetch.outputs.upstream_sha }}
+          UPSTREAM_SHORT: ${{ steps.fetch.outputs.upstream_short }}
+          MIRROR_SHA: ${{ steps.fetch.outputs.mirror_sha }}
+        run: |
+          set -euo pipefail
+          STATUS="ok"
+          REPORT_FILE="$RUNNER_TEMP/sync_report.md"
+          : > "$REPORT_FILE"
+
+          if [ "$MIRROR_STATE" = "diverged" ]; then
+            STATUS="mirror_diverged"
+            {
+              echo "### Upstream Mirror Diverged"
+              echo ""
+              echo "The upstream branch \`$UPSTREAM_BRANCH\` (\`$UPSTREAM_SHORT\`) is **not** a fast-forward of \`$MIRROR_BRANCH\` (\`${MIRROR_SHA:0:9}\`)."
+              echo "Automatic force-push is disabled to protect repository history."
+              echo ""
+              echo "Inspect locally before taking action:"
+              echo '```bash'
+              echo "git fetch upstream $UPSTREAM_BRANCH"
+              echo "git log --oneline --graph origin/$MIRROR_BRANCH upstream/$UPSTREAM_BRANCH -n 20"
+              echo '```'
+            } > "$REPORT_FILE"
+            echo "status=$STATUS" >> "$GITHUB_OUTPUT"
+            echo "new_mirror_commits=0" >> "$GITHUB_OUTPUT"
+            echo "new_tags_count=0" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          NEW_MIRROR_COMMITS=0
+          if [ "$MIRROR_STATE" = "behind" ]; then
+            NEW_MIRROR_COMMITS="$(git rev-list --count "$MIRROR_SHA..$UPSTREAM_SHA")"
+            if [ "$DRY_RUN" = "true" ]; then
+              echo "DRY RUN: Would fast-forward $MIRROR_BRANCH by $NEW_MIRROR_COMMITS commit(s) to $UPSTREAM_SHORT."
+            else
+              if ! git push origin "$UPSTREAM_SHA:refs/heads/$MIRROR_BRANCH" 2>"$RUNNER_TEMP/mirror_push.err"; then
+                PUSH_ERR="$(cat "$RUNNER_TEMP/mirror_push.err")"
+                STATUS="mirror_push_failed"
+                WORKFLOW_CHANGED="$(git diff --name-only "$MIRROR_SHA" "$UPSTREAM_SHA" -- .github/workflows/ || true)"
+                {
+                  echo "### Failed to Push Mirror Branch (\`$MIRROR_BRANCH\`)"
+                  echo ""
+                  echo "Could not push \`$NEW_MIRROR_COMMITS\` new upstream commit(s) to \`$MIRROR_BRANCH\`."
+                  if [ -n "$WORKFLOW_CHANGED" ]; then
+                    echo ""
+                    echo "> **Note:** Upstream modified workflow file(s): \`$WORKFLOW_CHANGED\`."
+                    echo "> The default \`GITHUB_TOKEN\` cannot update files inside \`.github/workflows/\`."
+                    echo "> To sync workflow-file updates automatically, add a fine-grained PAT secret named \`SYNC_PAT\` with **Contents: Read and write** and **Workflows: Read and write** permissions, or push the update manually."
+                  fi
+                  echo ""
+                  echo '```text'
+                  echo "$PUSH_ERR"
+                  echo '```'
+                } > "$REPORT_FILE"
+              fi
+            fi
+          fi
+
+          # Detect tags present on upstream but missing on origin
+          git ls-remote --tags --refs upstream | awk '{print $2}' | sort -u > "$RUNNER_TEMP/upstream_tags.txt"
+          git ls-remote --tags --refs origin   | awk '{print $2}' | sort -u > "$RUNNER_TEMP/origin_tags.txt"
+          comm -23 "$RUNNER_TEMP/upstream_tags.txt" "$RUNNER_TEMP/origin_tags.txt" > "$RUNNER_TEMP/missing_tags.txt"
+          NEW_TAGS_COUNT="$(grep -c '.' "$RUNNER_TEMP/missing_tags.txt" || true)"
+
+          if [ "$NEW_TAGS_COUNT" -gt 0 ]; then
+            if [ "$DRY_RUN" = "true" ]; then
+              echo "DRY RUN: Would push $NEW_TAGS_COUNT new tag(s) from upstream."
+            elif [ "$STATUS" = "ok" ]; then
+              while IFS= read -r tag_ref; do
+                [ -z "$tag_ref" ] && continue
+                if ! git push origin "$tag_ref" 2>>"$RUNNER_TEMP/tag_push.err"; then
+                  echo "::warning::Could not push tag $tag_ref (see logs)."
+                fi
+              done < "$RUNNER_TEMP/missing_tags.txt"
+            fi
+          fi
+
+          {
+            echo "status=$STATUS"
+            echo "new_mirror_commits=$NEW_MIRROR_COMMITS"
+            echo "new_tags_count=$NEW_TAGS_COUNT"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Merge upstream into custom branch
+        id: custom_sync
+        env:
+          DRY_RUN: ${{ inputs.dry_run || false }}
+          MIRROR_STATUS: ${{ steps.mirror_sync.outputs.status }}
+          CUSTOM_STATE: ${{ steps.fetch.outputs.custom_state }}
+          UPSTREAM_SHA: ${{ steps.fetch.outputs.upstream_sha }}
+          UPSTREAM_SHORT: ${{ steps.fetch.outputs.upstream_short }}
+          CUSTOM_SHA: ${{ steps.fetch.outputs.custom_sha }}
+        run: |
+          set -euo pipefail
+          REPORT_FILE="$RUNNER_TEMP/sync_report.md"
+
+          if [ "$MIRROR_STATUS" != "ok" ]; then
+            echo "status=skipped_due_to_mirror" >> "$GITHUB_OUTPUT"
+            echo "merged_commits=0" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [ "$CUSTOM_STATE" = "up_to_date" ]; then
+            echo "status=up_to_date" >> "$GITHUB_OUTPUT"
+            echo "merged_commits=0" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          MERGED_COMMITS="$(git rev-list --count "$CUSTOM_SHA..$UPSTREAM_SHA")"
+          git checkout "$CUSTOM_BRANCH"
+          git reset --hard "origin/$CUSTOM_BRANCH"
+
+          COMMIT_LIST="$(git log --no-merges --pretty='- `%h` %s' "$CUSTOM_SHA..$UPSTREAM_SHA" | head -n 30)"
+
+          if [ "$DRY_RUN" = "true" ]; then
+            if git merge --no-commit --no-ff "upstream/$UPSTREAM_BRANCH" >/dev/null 2>"$RUNNER_TEMP/merge.err"; then
+              git merge --abort
+              echo "status=dry_run_clean" >> "$GITHUB_OUTPUT"
+              echo "merged_commits=$MERGED_COMMITS" >> "$GITHUB_OUTPUT"
+              {
+                echo "### Dry Run: Clean Merge Available"
+                echo ""
+                echo "Found **$MERGED_COMMITS** upstream commit(s) ready to merge into \`$CUSTOM_BRANCH\` with **no conflicts**."
+                echo ""
+                echo "$COMMIT_LIST"
+              } > "$REPORT_FILE"
+            else
+              CONFLICTS="$(git diff --name-only --diff-filter=U || true)"
+              git merge --abort || true
+              echo "status=dry_run_conflict" >> "$GITHUB_OUTPUT"
+              echo "merged_commits=$MERGED_COMMITS" >> "$GITHUB_OUTPUT"
+              {
+                echo "### Dry Run: Merge Conflicts Detected"
+                echo ""
+                echo "Merging \`upstream/$UPSTREAM_BRANCH\` (\`$UPSTREAM_SHORT\`) into \`$CUSTOM_BRANCH\` would produce conflicts in:"
+                echo '```text'
+                echo "${CONFLICTS:-$(cat "$RUNNER_TEMP/merge.err")}"
+                echo '```'
+                echo ""
+                echo "No changes were pushed."
+              } > "$REPORT_FILE"
+            fi
+            exit 0
+          fi
+
+          # Real merge (no force push, abort cleanly on conflict)
+          if ! git merge --no-ff --no-edit "upstream/$UPSTREAM_BRANCH" \
+              -m "chore(sync): merge upstream $UPSTREAM_BRANCH ($UPSTREAM_SHORT)" \
+              >"$RUNNER_TEMP/merge.out" 2>"$RUNNER_TEMP/merge.err"; then
+            CONFLICTS="$(git diff --name-only --diff-filter=U || true)"
+            git merge --abort || true
+            echo "status=conflict" >> "$GITHUB_OUTPUT"
+            echo "merged_commits=$MERGED_COMMITS" >> "$GITHUB_OUTPUT"
+            {
+              echo "### Upstream Sync Conflict Detected"
+              echo ""
+              echo "Automatic merge of \`upstream/$UPSTREAM_BRANCH\` (\`$UPSTREAM_SHORT\`) into \`$CUSTOM_BRANCH\` encountered conflicts."
+              echo "The merge was **aborted** cleanly — none of your custom code was modified or overwritten."
+              echo ""
+              echo "#### Conflicting Files"
+              echo '```text'
+              echo "${CONFLICTS:-$(cat "$RUNNER_TEMP/merge.err")}"
+              echo '```'
+              echo ""
+              echo "#### How to Resolve Locally"
+              echo '```bash'
+              echo "git fetch origin"
+              echo "git fetch upstream"
+              echo "git checkout $CUSTOM_BRANCH"
+              echo "git pull origin $CUSTOM_BRANCH"
+              echo "git merge upstream/$UPSTREAM_BRANCH"
+              echo "# Resolve conflicts in the files listed above, then:"
+              echo "git add ."
+              echo "git commit"
+              echo "git push origin $CUSTOM_BRANCH"
+              echo '```'
+            } > "$REPORT_FILE"
+            exit 0
+          fi
+
+          # Push merged result safely (never --force)
+          if ! git push origin "HEAD:refs/heads/$CUSTOM_BRANCH" 2>"$RUNNER_TEMP/custom_push.err"; then
+            PUSH_ERR="$(cat "$RUNNER_TEMP/custom_push.err")"
+            WORKFLOW_CHANGED="$(git diff --name-only "$CUSTOM_SHA" HEAD -- .github/workflows/ || true)"
+            echo "status=push_failed" >> "$GITHUB_OUTPUT"
+            echo "merged_commits=$MERGED_COMMITS" >> "$GITHUB_OUTPUT"
+            {
+              echo "### Failed to Push Merged Changes to \`$CUSTOM_BRANCH\`"
+              echo ""
+              echo "The merge of \`upstream/$UPSTREAM_BRANCH\` (\`$UPSTREAM_SHORT\`) succeeded locally in CI, but pushing to \`$CUSTOM_BRANCH\` was rejected."
+              if [ -n "$WORKFLOW_CHANGED" ]; then
+                echo ""
+                echo "> **Note:** This sync touches workflow file(s): \`$WORKFLOW_CHANGED\`."
+                echo "> The default \`GITHUB_TOKEN\` cannot update files inside \`.github/workflows/\`."
+                echo "> Add a fine-grained PAT secret named \`SYNC_PAT\` with **Contents: Read and write** and **Workflows: Read and write**, or merge and push locally."
+              fi
+              echo ""
+              echo '```text'
+              echo "$PUSH_ERR"
+              echo '```'
+            } > "$REPORT_FILE"
+            exit 0
+          fi
+
+          echo "status=merged" >> "$GITHUB_OUTPUT"
+          echo "merged_commits=$MERGED_COMMITS" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Upstream Sync Completed"
+            echo ""
+            echo "Successfully merged **$MERGED_COMMITS** commit(s) from \`upstream/$UPSTREAM_BRANCH\` (\`$UPSTREAM_SHORT\`) into \`$CUSTOM_BRANCH\`."
+            echo ""
+            echo "$COMMIT_LIST"
+          } > "$REPORT_FILE"
+
+      - name: Write workflow summary and report issues
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DRY_RUN: ${{ inputs.dry_run || false }}
+          MIRROR_STATUS: ${{ steps.mirror_sync.outputs.status }}
+          NEW_MIRROR_COMMITS: ${{ steps.mirror_sync.outputs.new_mirror_commits }}
+          NEW_TAGS_COUNT: ${{ steps.mirror_sync.outputs.new_tags_count }}
+          CUSTOM_STATUS: ${{ steps.custom_sync.outputs.status }}
+          MERGED_COMMITS: ${{ steps.custom_sync.outputs.merged_commits }}
+          UPSTREAM_SHORT: ${{ steps.fetch.outputs.upstream_short }}
+          TAG_WARNING: ${{ steps.fetch.outputs.tag_warning }}
+        run: |
+          set -euo pipefail
+          REPORT_FILE="$RUNNER_TEMP/sync_report.md"
+
+          {
+            echo "## Upstream Sync Summary"
+            echo ""
+            echo "- **Mode:** $([ "$DRY_RUN" = "true" ] && echo "Dry run (no changes pushed)" || echo "Live sync")"
+            echo "- **Upstream commit (\`$UPSTREAM_BRANCH\`):** \`$UPSTREAM_SHORT\`"
+            echo "- **Mirror branch (\`$MIRROR_BRANCH\`):** \`$MIRROR_STATUS\` ($NEW_MIRROR_COMMITS new commit(s), $NEW_TAGS_COUNT new tag(s))"
+            echo "- **Custom branch (\`$CUSTOM_BRANCH\`):** \`$CUSTOM_STATUS\` ($MERGED_COMMITS commit(s) processed)"
+            if [ "$TAG_WARNING" = "true" ]; then
+              echo "- **Warning:** Some upstream tags could not be fetched without overwriting existing tags."
+            fi
+            echo ""
+            if [ -s "$REPORT_FILE" ]; then
+              cat "$REPORT_FILE"
+            elif [ "$CUSTOM_STATUS" = "up_to_date" ] && [ "$MIRROR_STATUS" = "ok" ]; then
+              echo "No new upstream commits found. Repository is already up to date — no commits were created."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          # Handle failures & conflicts safely with a GitHub Issue (avoiding duplicates)
+          NEEDS_ISSUE="false"
+          case "$MIRROR_STATUS:$CUSTOM_STATUS" in
+            mirror_diverged:*|mirror_push_failed:*|*:conflict|*:push_failed)
+              NEEDS_ISSUE="true"
+              ;;
+          esac
+
+          if [ "$NEEDS_ISSUE" = "true" ]; then
+            if [ "$DRY_RUN" != "true" ]; then
+              gh label create "$SYNC_LABEL" \
+                --color "d93f0b" \
+                --description "Upstream synchronization conflict or error" \
+                --force >/dev/null 2>&1 || true
+
+              RUN_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+              BODY_FILE="$RUNNER_TEMP/issue_body.md"
+              {
+                cat "$REPORT_FILE"
+                echo ""
+                echo "---"
+                echo "Workflow run: $RUN_URL"
+              } > "$BODY_FILE"
+
+              EXISTING_ISSUE="$(gh issue list --state open --label "$SYNC_LABEL" --limit 1 --json number --jq '.[0].number // empty')"
+              if [ -n "$EXISTING_ISSUE" ]; then
+                gh issue comment "$EXISTING_ISSUE" --body-file "$BODY_FILE"
+              else
+                gh issue create \
+                  --title "Upstream sync needs attention ($UPSTREAM_SHORT)" \
+                  --label "$SYNC_LABEL" \
+                  --body-file "$BODY_FILE"
+              fi
+            fi
+            exit 1
+          fi
+
+          # If a live sync succeeded cleanly, close any previously open sync-conflict issue
+          if [ "$DRY_RUN" != "true" ] && [ "$MIRROR_STATUS" = "ok" ] && { [ "$CUSTOM_STATUS" = "merged" ] || [ "$CUSTOM_STATUS" = "up_to_date" ]; }; then
+            EXISTING_ISSUE="$(gh issue list --state open --label "$SYNC_LABEL" --limit 1 --json number --jq '.[0].number // empty')"
+            if [ -n "$EXISTING_ISSUE" ]; then
+              gh issue close "$EXISTING_ISSUE" --comment "Resolved automatically: repository is now synced with upstream \`$UPSTREAM_BRANCH\` (\`$UPSTREAM_SHORT\`)."
+            fi
+          fi
