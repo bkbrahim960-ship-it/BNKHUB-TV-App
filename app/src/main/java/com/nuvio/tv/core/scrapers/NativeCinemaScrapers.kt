@@ -18,7 +18,7 @@ import javax.inject.Singleton
  */
 @Singleton
 class NativeCinemaScrapers @Inject constructor(private val http: CinemaHttp) {
-    /** Priority order: Movy > HdHub > Wing > MovieBox > HDhub4u > 4KHDHub > VegaMovies > Movies4u > Hindmoviez > MoviesDrive > VidRock > Punkflix > PurStream > 111477 > NetMovie > DesiFlix > AnimeSalt > Torrentio. */
+    /** Priority order: Movy > HdHub > Wing > MovieBox > HDhub4u > 4KHDHub > VegaMovies > Movies4u > Hindmoviez > MoviesDrive > VidRock > Punkflix > PurStream > 111477 > MoveNerds > 4Movies > LMScript > NetMovie > DesiFlix > AnimeSalt > AniZone > Torrentio. */
     val providers: List<CinemaScraper> = listOf(
         MovyScraper(http),
         HdHubScraper(http),
@@ -34,10 +34,14 @@ class NativeCinemaScrapers @Inject constructor(private val http: CinemaHttp) {
         PunkflixScraper(http),
         PurStreamScraper(http),
         Addon111477Scraper(http),
+        MoveNerdsScraper(http),
+        FourMoviesScraper(http),
+        LmScriptScraper(http),
         NetMovieScraper(http),
         DesiFlixScraper(http),
         // Anime catalogue (runs only for TMDB titles ARM maps to anime; exempt from the anime result drop below).
         AnimeSaltScraper(http),
+        AniZoneScraper(http),
         // Torrents only (P2P / debrid): last, never preferred by auto-play.
         TorrentioScraper(http)
     )
@@ -63,9 +67,14 @@ class NativeCinemaScrapers @Inject constructor(private val http: CinemaHttp) {
         stopAfterFirstResult: Boolean = false
     ): Flow<Pair<CinemaScraper, List<LocalScraperResult>>> = channelFlow {
         // anime check runs beside the first provider; results are dropped afterwards when ARM says anime
-        val anime = if (!req.isMovie) async { http.isAnimeTmdb(req.tmdbId) } else null
+        val anime = if (!req.isMovie) async { http.isAnimeTmdb(req.tmdbId, isMovie = false) } else null
 
         suspend fun run(scraper: CinemaScraper): List<LocalScraperResult> {
+            // Anime series belong to the anime sources: a movie / TV source is not even asked once the check says so
+            // (a slow check does not hold the search up; late answers still drop the results below).
+            if (scraper.id !in ANIME_NATIVE_IDS &&
+                withTimeoutOrNull(ANIME_CHECK_WAIT_MS) { anime?.await() } == true
+            ) return emptyList()
             val results = try {
                 withTimeoutOrNull(scraper.budgetMs) { scraper.getStreams(req) } ?: emptyList()
             } catch (e: CancellationException) {
@@ -74,7 +83,7 @@ class NativeCinemaScrapers @Inject constructor(private val http: CinemaHttp) {
                 android.util.Log.w(TAG, "${scraper.name} failed: ${e.message}")
                 emptyList()
             }
-            if (results.isNotEmpty() && anime?.await() == true && scraper.id != ANIME_NATIVE_ID) return emptyList()
+            if (results.isNotEmpty() && anime?.await() == true && scraper.id !in ANIME_NATIVE_IDS) return emptyList()
             return results
         }
 
@@ -128,9 +137,10 @@ class NativeCinemaScrapers @Inject constructor(private val http: CinemaHttp) {
 
     private companion object {
         const val TAG = "NativeCinemaScrapers"
-        /** The one native source that answers for anime (its results are not dropped by the ARM anime check). */
-        const val ANIME_NATIVE_ID = "cinemaos-animesalt"
+        /** The native sources that answer for anime (their results are not dropped by the ARM anime check). */
+        val ANIME_NATIVE_IDS = setOf("cinemaos-animesalt", "cinemaos-anizone")
         const val TORRENTIO_ID = "cinemaos-torrentio"
         const val PRIORITY_WAIT_MS = 7_000L
+        const val ANIME_CHECK_WAIT_MS = 1_500L
     }
 }

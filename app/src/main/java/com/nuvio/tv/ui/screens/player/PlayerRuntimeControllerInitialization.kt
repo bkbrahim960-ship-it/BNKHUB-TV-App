@@ -1315,6 +1315,7 @@ internal fun PlayerRuntimeController.initializePlayer(
                         // Arm stall watchdog while buffering.
                         if (playbackState == Player.STATE_BUFFERING) {
                             maybeScheduleStallWatchdog()
+                            maybeScheduleMidPlaybackRecovery()
                         } else {
                             cancelStallWatchdog()
                         }

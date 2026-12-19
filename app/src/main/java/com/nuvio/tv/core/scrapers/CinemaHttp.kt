@@ -194,9 +194,13 @@ class CinemaHttp @Inject constructor(baseClient: OkHttpClient) {
 
     private val animeCache = ConcurrentHashMap<String, Boolean>()
 
-    /** True when ARM maps this TMDB id to an anime entry (those belong to the anime plugins). */
-    suspend fun isAnimeTmdb(id: String): Boolean {
-        animeCache[id]?.let { return it }
+    /**
+     * True when ARM maps this TMDB id to an anime entry (those belong to the anime sources). TMDB numbers films and
+     * series separately and ARM answers for both at once: its series entries carry a season, its films do not.
+     */
+    suspend fun isAnimeTmdb(id: String, isMovie: Boolean): Boolean {
+        val key = (if (isMovie) "movie:" else "tv:") + id
+        animeCache[key]?.let { return it }
         val r = fetch(
             "https://arm.haglund.dev/api/v2/themoviedb?id=$id",
             timeoutMs = 4_000,
@@ -204,11 +208,16 @@ class CinemaHttp @Inject constructor(baseClient: OkHttpClient) {
             countResponse = false
         )
         val v = if (r != null && r.ok) {
-            runCatching { JSONArray(r.text).length() > 0 }.getOrDefault(false)
+            runCatching {
+                val entries = JSONArray(r.text)
+                (0 until entries.length()).any { i ->
+                    entries.optJSONObject(i)?.let { it.isNull("themoviedb-season") == isMovie } ?: false
+                }
+            }.getOrDefault(false)
         } else {
             return false // unknown: do not cache
         }
-        animeCache[id] = v
+        animeCache[key] = v
         return v
     }
 

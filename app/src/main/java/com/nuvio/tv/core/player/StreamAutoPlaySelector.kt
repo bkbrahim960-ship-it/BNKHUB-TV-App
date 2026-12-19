@@ -336,6 +336,7 @@ fun animeProviderRank(addonName: String): Int = when {
     addonName.contains("AnimeWorld", true) -> 4
     addonName.contains("KickAss", true) -> 3
     addonName.contains("AnimeSalt", true) -> 2
+    addonName.contains("AniZone", true) -> 2
     addonName.contains("MegaPlay", true) -> 1
     else -> 0
 }

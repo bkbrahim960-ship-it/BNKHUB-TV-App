@@ -810,6 +810,7 @@
     <string name="subtitle_second_subtitle_value">Second subtitle: %1$s</string>
     <string name="subtitle_second_subtitle_off">Off</string>
     <string name="player_source_failed_trying_next">Source failed, trying next…</string>
+    <string name="streams_search_progress">%1$d sources found  ·  %2$d links</string>
     <string name="player_error_source_startup_timeout">The source did not start within %1$d seconds.</string>
     <string name="playback_release_decoder_on_background">Release decoder in background</string>
     <string name="playback_release_decoder_on_background_sub">Free the video decoder when CinemaOS goes to the background. Turn on if playback fails with a decoder error after returning to the app. The player reloads on return, also after the screensaver</string>

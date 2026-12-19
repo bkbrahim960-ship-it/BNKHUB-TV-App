@@ -3,6 +3,7 @@ package com.nuvio.tv.ui.screens.player
 import com.nuvio.tv.ui.theme.NuvioMotion
 
 import com.nuvio.tv.ui.theme.NuvioTheme
+import com.nuvio.tv.ui.components.SourceChipStatus
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -18,6 +19,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.blur
@@ -256,15 +258,16 @@ fun LoadingOverlay(
                 }
 
                 if (minimal) {
-                    val running = providerChips
-                        .filter {
-                            it.status == com.nuvio.tv.ui.components.SourceChipStatus.LOADING &&
-                                com.nuvio.tv.ui.components.ProviderContentFilter.appliesTo(it.name, isAnimeContent)
-                        }
+                    val relevantChips = providerChips.filter {
+                        com.nuvio.tv.ui.components.ProviderContentFilter.appliesTo(it.name, isAnimeContent)
+                    }
+                    val running = relevantChips
+                        .filter { it.status == SourceChipStatus.LOADING }
                         .minByOrNull { com.nuvio.tv.ui.components.ProviderContentFilter.sortIndex(it.name, isAnimeContent) }
                     val statusText = when {
                         startingText != null -> startingText
-                        running != null -> "Searching ${running.name}\u2026"
+                        running != null && relevantChips.count { it.status == SourceChipStatus.LOADING } == 1 ->
+                            "Searching ${running.name}\u2026"
                         else -> "Finding sources\u2026"
                     }
                     val lineTransition = rememberInfiniteTransition(label = "statusLine")
@@ -295,7 +298,40 @@ fun LoadingOverlay(
                             )
                         }
                         Spacer(modifier = Modifier.height(12.dp))
-                        Box(
+                        // One segment per source: pulsing while it searches, bright with links, dim without.
+                        if (relevantChips.size > 1) {
+                            Row(
+                                modifier = Modifier.width(320.dp),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                relevantChips.forEach { chip ->
+                                    val segmentAlpha = when (chip.status) {
+                                        SourceChipStatus.LOADING ->
+                                            0.16f + 0.26f * (1f - kotlin.math.abs(2f * lineSweep - 1f))
+                                        SourceChipStatus.SUCCESS -> 0.95f
+                                        SourceChipStatus.ERROR -> 0.1f
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(4.dp)
+                                            .clip(RoundedCornerShape(2.dp))
+                                            .background(Color.White.copy(alpha = segmentAlpha))
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Text(
+                                text = stringResource(
+                                    R.string.streams_search_progress,
+                                    relevantChips.count { it.status == SourceChipStatus.SUCCESS },
+                                    foundCount
+                                ),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = Color.White.copy(alpha = 0.5f),
+                                maxLines = 1
+                            )
+                        } else Box(
                             modifier = Modifier
                                 .width(140.dp)
                                 .height(2.dp)

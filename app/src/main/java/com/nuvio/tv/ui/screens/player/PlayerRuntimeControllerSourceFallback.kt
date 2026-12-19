@@ -326,5 +326,95 @@ private fun PlayerRuntimeController.trySwitchToSmallerSource(slowUrl: String) {
     }
 }
 
+private const val MID_PLAYBACK_STALL_MS = 25_000L
+private const val MID_PLAYBACK_POLL_MS = 1_000L
+/** The stall watchdog nudges the playhead by 250 ms; only more than that counts as data arriving. */
+private const val MID_PLAYBACK_PROGRESS_MS = 500L
+
+/**
+ * A film that was playing and now buffers for [MID_PLAYBACK_STALL_MS] without receiving anything is moved to another
+ * source at the same position. The stall watchdog's own nudge (15 s) comes first. Live streams and torrents are left
+ * alone, and so is everything when the fallback on failure is turned off in the settings.
+ */
+internal fun PlayerRuntimeController.maybeScheduleMidPlaybackRecovery() {
+    if (midPlaybackRecoveryJob?.isActive == true) return
+    if (!hasRenderedFirstFrame || isTorrentStream || _uiState.value.isLive) return
+    val player = _exoPlayer ?: return
+    val url = currentStreamUrl
+    if (!url.startsWith("http", ignoreCase = true)) return
+
+    fun stillStalled(): Boolean = currentStreamUrl == url && _exoPlayer === player &&
+        player.playbackState == androidx.media3.common.Player.STATE_BUFFERING && _uiState.value.error == null
+
+    midPlaybackRecoveryJob = scope.launch {
+        var buffered = player.bufferedPosition
+        var stalledMs = 0L
+        while (stalledMs < MID_PLAYBACK_STALL_MS) {
+            delay(MID_PLAYBACK_POLL_MS)
+            if (!stillStalled()) return@launch
+            val now = player.bufferedPosition
+            if (isInBackground || userPausedManually || kotlin.math.abs(now - buffered) > MID_PLAYBACK_PROGRESS_MS) {
+                buffered = now
+                stalledMs = 0L
+            } else {
+                stalledMs += MID_PLAYBACK_POLL_MS
+            }
+        }
+        val loaded = playerSettingsDataStore.playerSettings.first()
+        if (!loaded.streamAutoPlayFallbackOnFailure) return@launch
+        if (sourceFallbackAttempts >= streamAutoPlayFallbackMaxSources) return@launch
+        val videoId = currentVideoId ?: contentId ?: return@launch
+        val failedAddonName = currentAddonName
+        val failedInfoHash = _uiState.value.currentStreamInfoHash ?: navigationArgs.infoHash
+        val season = currentSeason
+        val episode = currentEpisode
+        // Whatever picked the source that stalled, the best other one takes over.
+        val settings = loaded.copy(
+            streamAutoPlayMode = com.nuvio.tv.data.local.StreamAutoPlayMode.FIRST_STREAM,
+            streamAutoPlaySource = com.nuvio.tv.data.local.StreamAutoPlaySource.ALL_SOURCES
+        )
+        val installedAddonNames = streamAddonsFor(videoId).map { it.displayName }.toSet()
+        sourceFallbackTriedKeys += "url:$url"
+        loadSourceStreams(forceRefresh = false)
+        var polls = 0
+        while (sourceFallbackAttempts < streamAutoPlayFallbackMaxSources) {
+            // Playback came back, failed for good (the error path handles that) or the user moved on.
+            if (!stillStalled()) return@launch
+            val sources = _uiState.value
+            val next = nextSourceFallbackCandidate(
+                streams = sources.sourceAllStreams.filterNot { it.isTorrent() },
+                settings = settings,
+                installedAddonNames = installedAddonNames,
+                triedKeys = sourceFallbackTriedKeys,
+                failedAddonName = failedAddonName,
+                failedInfoHash = failedInfoHash,
+                avoidUhd = uhdVideoDecoderFailed,
+                failedUrl = url
+            )
+            if (next == null) {
+                val searchDone = !sources.isLoadingSourceStreams &&
+                    (sources.sourceAllStreams.isNotEmpty() || sources.sourceStreamsError != null)
+                if (searchDone || polls >= SOURCE_FALLBACK_POLL_COUNT) return@launch
+                delay(SOURCE_FALLBACK_POLL_INTERVAL_MS)
+                polls++
+                continue
+            }
+            sourceFallbackTriedKeys += next.sourceFallbackKey()
+            sourceFallbackAttempts++
+            val playable = (directDebridResolver.resolveToPlayableStream(next, season, episode)
+                as? DirectDebridPlayableResult.Success)?.stream
+            val nextUrl = playable?.getStreamUrl()
+            if (playable == null || nextUrl.isNullOrBlank() || nextUrl == url) continue
+            if (!stillStalled()) return@launch
+            Log.i(PlayerRuntimeController.TAG, "Playback stalled, switching from $failedAddonName to ${playable.addonName}")
+            showRecoveryOverlay()
+            switchToSourceStream(playable)
+            autoSelectedSourceUrl = currentStreamUrl
+            sourceFallbackTriedKeys += "url:$currentStreamUrl"
+            return@launch
+        }
+    }
+}
+
 /** The link without its query and fragment, which carry the changing signature. */
 internal fun linkIdentity(url: String): String = url.substringBefore('#').substringBefore('?')

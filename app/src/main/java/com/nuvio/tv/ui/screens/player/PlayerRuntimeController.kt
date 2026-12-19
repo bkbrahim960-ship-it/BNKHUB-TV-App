@@ -289,6 +289,7 @@ class PlayerRuntimeController(
     internal var sourceFallbackAttempts = sourcesTriedBeforePlayback?.attempts ?: 0
     internal val sourceFallbackTriedKeys = sourcesTriedBeforePlayback?.keys.orEmpty().toMutableSet()
     internal var sourceFallbackJob: Job? = null
+    internal var midPlaybackRecoveryJob: Job? = null
     /** Set when the user picks a source; the next stream applied then falls back on failure. */
     internal var manualPickPending: Boolean = false
     /** The playing source was picked by the user, so a failure falls back to the best other source. */

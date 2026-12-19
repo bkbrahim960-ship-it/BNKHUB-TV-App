@@ -29,7 +29,7 @@ class AnimeSaltScraper(private val http: CinemaHttp) : CinemaScraper {
         val title = (if (req.isMovie) raw.str("title") else raw.str("name")) ?: raw.str("original_title") ?: raw.str("original_name") ?: ""
         if (title.isBlank()) return emptyList()
         // The catalogue is anime (+ a few cartoons): skip everything ARM does not know as anime.
-        if (!http.isAnimeTmdb(req.tmdbId)) return emptyList()
+        if (!http.isAnimeTmdb(req.tmdbId, req.isMovie)) return emptyList()
         val titles = listOfNotNull(title, raw.str("original_title"), raw.str("original_name"))
             .map { normTitle(it) }.filter { it.isNotEmpty() }.distinct()
         val base = domains.candidates("animesalt", "https://animesalt.cx").firstOrNull() ?: return emptyList()
