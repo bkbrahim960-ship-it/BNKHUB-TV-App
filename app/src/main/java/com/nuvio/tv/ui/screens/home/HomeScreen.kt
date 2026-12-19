@@ -455,13 +455,23 @@ fun HomeScreen(
             }
         }
 
+        // Persistent BNKHUB brand watermark in the top-end corner of Home
+        if (!showHomeLoader) {
+            com.nuvio.tv.ui.components.BrandWordmark(
+                contentDescription = stringResource(R.string.app_name),
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 24.dp, end = 36.dp)
+                    .height(38.dp),
+                alpha = 0.92f
+            )
+        }
+
         if (showHomeLoader) {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                LoadingIndicator()
-            }
+            com.nuvio.tv.ui.components.StartupSplashScreen(
+                profileColorHex = null,
+                profileBackgroundUrl = null
+            )
         }
 
         val startupAuthNotice = uiState.startupAuthNotice

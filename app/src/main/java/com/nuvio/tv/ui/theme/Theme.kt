@@ -24,37 +24,37 @@ data class NuvioExtendedColors(
 )
 
 val LocalNuvioColors = staticCompositionLocalOf {
-    NuvioColorScheme(ThemeColors.Ocean)
+    NuvioColorScheme(ThemeColors.Bnkhub)
 }
 
 val LocalNuvioExtendedColors = staticCompositionLocalOf {
     NuvioExtendedColors(
-        backgroundElevated = Color(0xFF1A1A1A),
-        backgroundCard = Color(0xFF242424),
-        textSecondary = Color(0xFFB3B3B3),
-        textTertiary = Color(0xFF808080),
-        focusRing = ThemeColors.Ocean.focusRing,
-        focusBackground = ThemeColors.Ocean.focusBackground,
+        backgroundElevated = ThemeColors.Bnkhub.backgroundElevated,
+        backgroundCard = ThemeColors.Bnkhub.backgroundCard,
+        textSecondary = ThemeColors.Bnkhub.textSecondary,
+        textTertiary = ThemeColors.Bnkhub.textTertiary,
+        focusRing = ThemeColors.Bnkhub.focusRing,
+        focusBackground = ThemeColors.Bnkhub.focusBackground,
         rating = Color(0xFFFFD700)
     )
 }
 
 val LocalNuvioTextStyles = staticCompositionLocalOf { NuvioTextStyles }
 
-val LocalAppTheme = staticCompositionLocalOf { AppTheme.WHITE }
+val LocalAppTheme = staticCompositionLocalOf { AppTheme.BNKHUB }
 
-val LocalThemePalette = staticCompositionLocalOf { ThemeColors.White }
+val LocalThemePalette = staticCompositionLocalOf { ThemeColors.Bnkhub }
 
-val LocalSettingsUiStyle = staticCompositionLocalOf { SettingsUiStyle.CLASSIC }
+val LocalSettingsUiStyle = staticCompositionLocalOf { SettingsUiStyle.ZEN }
 
 val LocalNuvioFocusRingStyle = staticCompositionLocalOf {
-    createFocusRingStyle(ThemeColors.Ocean)
+    createFocusRingStyle(ThemeColors.Bnkhub)
 }
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 fun NuvioTheme(
-    appTheme: AppTheme = AppTheme.WHITE,
+    appTheme: AppTheme = AppTheme.BNKHUB,
     appFont: AppFont = AppFont.INTER,
     amoledMode: Boolean = false,
     amoledSurfacesMode: Boolean = false,

@@ -73,7 +73,7 @@ fun LoadingIndicator(
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         GradientRingSpinner(
             diameter = NuvioTheme.spacing.xxxl,
-            color = if (color == Color.Unspecified) Color.White else color
+            color = if (color == Color.Unspecified) NuvioTheme.colors.Secondary else color
         )
     }
 }

@@ -97,7 +97,7 @@
     <string name="web_import_invalid_json">JSON inválido</string>
     <string name="home_no_addons">Nenhuma extensão instalada. Adiciona uma para começar.</string>
     <string name="home_no_catalog_addons">Nenhuma extensão de catálogo instalada. Instala uma para veres conteúdos.</string>
-    <string name="auth_notice_nuvio_logged_out">A tua sessão no CinemaOS terminou. Inicia sessão novamente.</string>
+    <string name="auth_notice_nuvio_logged_out">A tua sessão no BNKHUB terminou. Inicia sessão novamente.</string>
     <string name="auth_notice_trakt_logged_out">A tua sessão no Trakt terminou. Volta a associar a conta.</string>
     <string name="error_generic">Ocorreu um erro</string>
 
@@ -512,7 +512,7 @@
     <string name="settings_advanced_subtitle">Desempenho, navegação, cache e diagnóstico</string>
     <string name="experience_mode_essential">Essencial</string>
     <string name="experience_mode_advanced">Avançado</string>
-    <string name="experience_mode_choose_title">Escolhe a tua experiência CinemaOS</string>
+    <string name="experience_mode_choose_title">Escolhe a tua experiência BNKHUB</string>
     <string name="experience_mode_choose_subtitle">Começa de forma simples ou desbloqueia toda a personalização. Podes mudar a qualquer momento.</string>
     <string name="experience_mode_essential_card_subtitle">Configuração focada, extensões, definições básicas de reprodução, Trakt e conta.</string>
     <string name="experience_mode_advanced_card_subtitle">Definições completas, controlos de disposição, ordem dos catálogos, coleções, plugins e diagnóstico.</string>
@@ -615,8 +615,8 @@
     <string name="advanced_section_dv_diagnostics" translatable="false">DV Diagnostics</string>
     <string name="advanced_fast_horizontal_navigation">Navegação horizontal rápida</string>
     <string name="advanced_fast_horizontal_navigation_subtitle">Aumentar a velocidade de repetição do comando direcional nas filas, mantendo a limitação de repetição ativada.</string>
-    <string name="advanced_nuvio_focus_scroll">Deslocamento de foco CinemaOS</string>
-    <string name="advanced_nuvio_focus_scroll_subtitle">Usar a animação e o posicionamento personalizados de deslocamento global de foco do CinemaOS.</string>
+    <string name="advanced_nuvio_focus_scroll">Deslocamento de foco BNKHUB</string>
+    <string name="advanced_nuvio_focus_scroll_subtitle">Usar a animação e o posicionamento personalizados de deslocamento global de foco do BNKHUB.</string>
     <string name="advanced_nuvio_performance_mode">Memória nativa do ExoPlayer</string>
     <string name="advanced_nuvio_performance_mode_subtitle">Ativa o alocador nativo de alto desempenho, memória fora do heap e otimizações de rede para uma reprodução mais fluida</string>
     <string name="buffer_device_ram_info">RAM do dispositivo: %s</string>
@@ -664,13 +664,13 @@
     <string name="action_none">Nenhum</string>
     <string name="action_back">Voltar</string>
     <string name="action_close">Fechar</string>
-    <string name="supporters_contributors_title">Apoiar o CinemaOS</string>
-    <string name="supporters_contributors_subtitle">As pessoas que apoiam o CinemaOS e os colaboradores que o desenvolvem para TV e dispositivos móveis.</string>
+    <string name="supporters_contributors_title">Apoiar o BNKHUB</string>
+    <string name="supporters_contributors_subtitle">As pessoas que apoiam o BNKHUB e os colaboradores que o desenvolvem para TV e dispositivos móveis.</string>
     <string name="supporters_contributors_supporters_copy">Os apoiantes e doadores ajudam a manter o projeto ativo, financiam a infraestrutura e abrem espaço para funcionalidades ambiciosas.</string>
-    <string name="supporters_contributors_donate_copy">O CinemaOS continuará gratuito e de código aberto. Se quiseres apoiar o projeto, podes ajudar a cobrir o tempo e a infraestrutura por trás dele.</string>
-    <string name="supporters_contributors_donate_button">Apoiar o CinemaOS</string>
+    <string name="supporters_contributors_donate_copy">O BNKHUB continuará gratuito e de código aberto. Se quiseres apoiar o projeto, podes ajudar a cobrir o tempo e a infraestrutura por trás dele.</string>
+    <string name="supporters_contributors_donate_button">Apoiar o BNKHUB</string>
     <string name="supporters_contributors_qr_title">Lê o código para apoiar</string>
-    <string name="supporters_contributors_qr_subtitle">Abre a ligação no teu telemóvel para apoiar o CinemaOS.</string>
+    <string name="supporters_contributors_qr_subtitle">Abre a ligação no teu telemóvel para apoiar o BNKHUB.</string>
     <string name="supporters_contributors_qr_hint">Aponta a câmara para o código QR ou usa o botão abaixo.</string>
     <string name="supporters_contributors_donation_progress_title">Servidor e manutenção deste mês</string>
     <string name="supporters_contributors_donation_progress_complete">Coberto. O apoio adicional reverte agora para o desenvolvimento.</string>
@@ -712,7 +712,7 @@
     <string name="sponsors_loading">A carregar patrocinadores…</string>
     <string name="sponsors_empty">Ainda não foram encontrados patrocinadores.</string>
     <string name="sponsors_error_title">Não foi possível carregar os patrocinadores</string>
-    <string name="sponsors_detail_copy">Os patrocinadores ajudam o CinemaOS a avançar através do apoio às diferentes áreas de desenvolvimento.</string>
+    <string name="sponsors_detail_copy">Os patrocinadores ajudam o BNKHUB a avançar através do apoio às diferentes áreas de desenvolvimento.</string>
     <string name="sponsors_channel_unavailable">Canal do patrocinador indisponível.</string>
     <string name="sponsors_open_channel">Abrir canal do patrocinador</string>
     <string name="contributors_loading">A carregar colaboradores do GitHub…</string>
@@ -814,8 +814,8 @@
     <string name="playback_player_ask_desc">Escolher o leitor de cada vez</string>
     <string name="playback_player_auto">Automático (Melhor para o conteúdo)</string>
     <string name="playback_player_auto_desc">ExoPlayer para Filmes e Séries · MPV para Anime</string>
-    <string name="playback_engine_exoplayer_desc">Melhor compatibilidade com as funcionalidades atuais do CinemaOS.</string>
-    <string name="playback_engine_mvplayer_desc">Usa o libmpv com os controlos OSD do CinemaOS. Experimental.</string>
+    <string name="playback_engine_exoplayer_desc">Melhor compatibilidade com as funcionalidades atuais do BNKHUB.</string>
+    <string name="playback_engine_mvplayer_desc">Usa o libmpv com os controlos OSD do BNKHUB. Experimental.</string>
     <string name="video_section">Vídeo</string>
     <string name="playback_true_black_letterbox">Barras em preto puro</string>
     <string name="playback_true_black_letterbox_sub">Deixar as barras à volta da imagem sem preenchimento para que o HDR mantenha preto puro. Mantém desativado se surgir uma linha brilhante nas barras.</string>
@@ -1378,7 +1378,7 @@
     <string name="debrid_disconnect">Desligar</string>
     <string name="debrid_device_auth_connected">%1$s está ligado neste dispositivo.</string>
     <string name="debrid_device_auth_starting">A iniciar sessão segura...</string>
-    <string name="debrid_device_auth_instructions">Lê o código QR e introduz este código para aprovar o CinemaOS.</string>
+    <string name="debrid_device_auth_instructions">Lê o código QR e introduz este código para aprovar o BNKHUB.</string>
     <string name="debrid_device_auth_code_copied">Código copiado.</string>
     <string name="debrid_device_auth_waiting">A aguardar aprovação...</string>
     <string name="debrid_device_auth_failed">Não foi possível iniciar sessão.</string>
@@ -1573,21 +1573,21 @@
     <string name="trakt_watch_progress_title">Progresso de visualização</string>
     <string name="trakt_watch_progress_subtitle">Escolhe qual a fonte de progresso que alimenta a retoma e o continuar a ver</string>
     <string name="trakt_watch_progress_dialog_title">Progresso de visualização</string>
-    <string name="trakt_watch_progress_dialog_subtitle">Escolhe se a retoma e o continuar a ver devem usar o Trakt ou a Sincronização CinemaOS, enquanto o scrobbling do Trakt se mantém ativo.</string>
+    <string name="trakt_watch_progress_dialog_subtitle">Escolhe se a retoma e o continuar a ver devem usar o Trakt ou a Sincronização BNKHUB, enquanto o scrobbling do Trakt se mantém ativo.</string>
     <string name="trakt_watch_progress_source_trakt">Trakt</string>
-    <string name="trakt_watch_progress_source_nuvio">Sincronização CinemaOS</string>
+    <string name="trakt_watch_progress_source_nuvio">Sincronização BNKHUB</string>
     <string name="trakt_library_source_title">Fonte da biblioteca</string>
     <string name="trakt_library_source_subtitle">Escolhe qual a fonte que o Nuvio lê para a tua Biblioteca</string>
     <string name="trakt_library_source_dialog_title">Fonte da biblioteca</string>
     <string name="trakt_library_source_dialog_subtitle">Escolhe onde guardar e gerir os itens da tua biblioteca</string>
     <string name="trakt_library_source_trakt">Trakt</string>
-    <string name="trakt_library_source_nuvio">Biblioteca CinemaOS</string>
+    <string name="trakt_library_source_nuvio">Biblioteca BNKHUB</string>
     <string name="trakt_library_source_trakt_selected">Biblioteca Trakt selecionada</string>
-    <string name="trakt_library_source_nuvio_selected">Biblioteca CinemaOS selecionada</string>
+    <string name="trakt_library_source_nuvio_selected">Biblioteca BNKHUB selecionada</string>
     <string name="trakt_setting_on">Ativado</string>
     <string name="trakt_setting_off">Desativado</string>
     <string name="trakt_watch_progress_trakt_selected">Fonte de progresso de visualização definida para Trakt</string>
-    <string name="trakt_watch_progress_nuvio_selected">Fonte de progresso de visualização definida para Sincronização CinemaOS</string>
+    <string name="trakt_watch_progress_nuvio_selected">Fonte de progresso de visualização definida para Sincronização BNKHUB</string>
     <string name="trakt_continue_watching_window">Janela de Continuar a ver</string>
     <string name="trakt_continue_watching_subtitle">Histórico do Trakt considerado para continuar a ver</string>
     <string name="trakt_unaired_next_up">Episódios seguintes por estrear</string>
@@ -1616,7 +1616,7 @@
     <string name="trakt_stat_watched_hours">Horas vistas</string>
     <string name="trakt_disconnect">Desligar</string>
     <string name="trakt_disconnect_title">Desligar Trakt?</string>
-    <string name="trakt_disconnect_subtitle">Isto irá desligar a tua conta Trakt do CinemaOS.</string>
+    <string name="trakt_disconnect_subtitle">Isto irá desligar a tua conta Trakt do BNKHUB.</string>
     <string name="trakt_login">Iniciar sessão</string>
     <string name="trakt_retry">Tentar novamente</string>
     <string name="trakt_back">Voltar</string>
@@ -1693,11 +1693,11 @@
     <string name="profile_addons">extensões</string>
     <string name="profile_plugins">plugins</string>
     <string name="profile_choose_avatar">Escolher avatar</string>
-    <string name="profile_custom_avatar_web_panel_note">Os URLs de avatares personalizados podem ser configurados a partir do painel web do CinemaOS.</string>
+    <string name="profile_custom_avatar_web_panel_note">Os URLs de avatares personalizados podem ser configurados a partir do painel web do BNKHUB.</string>
     <string name="profile_editor_tab_avatar">Avatar</string>
     <string name="profile_editor_tab_background">Fundo</string>
     <string name="profile_choose_background">Escolher fundo do perfil</string>
-    <string name="profile_background_member_note">Os URLs de fundo personalizados podem ser configurados a partir do painel web do CinemaOS.</string>
+    <string name="profile_background_member_note">Os URLs de fundo personalizados podem ser configurados a partir do painel web do BNKHUB.</string>
     <string name="profile_background_normal">Normal</string>
     <string name="profile_background_custom">Personalizado</string>
     <string name="profile_avatar_none_selected">Nenhum avatar selecionado</string>
@@ -1765,7 +1765,7 @@
     <string name="profile_pin_overlay_set_support">Este PIN será necessário antes de abrir este perfil.</string>
     <string name="profile_pin_overlay_confirm_support">Volta a introduzir os mesmos 4 dígitos para concluir a configuração.</string>
     <string name="profile_pin_overlay_mismatch">Os PINs não coincidem. Introduz um novo PIN novamente.</string>
-    <string name="profile_pin_overlay_forgot_hint">Esqueceste-te do PIN? Repõe-o a partir da tua conta CinemaOS no website do CinemaOS.</string>
+    <string name="profile_pin_overlay_forgot_hint">Esqueceste-te do PIN? Repõe-o a partir da tua conta BNKHUB no website do BNKHUB.</string>
     <string name="profile_pin_overlay_back_hint">Prime voltar para cancelar</string>
     <!-- Essential addon setup wizard -->
     <string name="essential_addon_setup_title">Configurar extensões</string>
@@ -1784,7 +1784,7 @@
     <string name="addon_install_btn">Instalar</string>
     <string name="addon_install_success">"%1$s" instalada</string>
     <string name="addon_tracking_consent_title">Extensão de acompanhamento</string>
-    <string name="addon_tracking_consent_body">O %1$s é uma extensão de acompanhamento. O CinemaOS irá enviar-lhe a tua atividade: o que reproduzes, pausas e paras com a posição de reprodução, o que adicionas ou removes da tua biblioteca, e o que marcaste como visto ou por ver. Estes dados saem do CinemaOS e são geridos pelo programador da extensão e pelo serviço a que se liga.</string>
+    <string name="addon_tracking_consent_body">O %1$s é uma extensão de acompanhamento. O BNKHUB irá enviar-lhe a tua atividade: o que reproduzes, pausas e paras com a posição de reprodução, o que adicionas ou removes da tua biblioteca, e o que marcaste como visto ou por ver. Estes dados saem do BNKHUB e são geridos pelo programador da extensão e pelo serviço a que se liga.</string>
     <string name="addon_tracking_consent_checkbox">Concordo em partilhar a minha atividade de visualização e biblioteca com esta extensão</string>
     <string name="addon_tracking_consent_checked">Marcado</string>
     <string name="addon_tracking_consent_unchecked">Não marcado</string>
@@ -1853,7 +1853,7 @@
     <string name="stream_type_torrent">Torrent</string>
     <string name="stream_type_youtube">YouTube</string>
     <string name="p2p_consent_title">Streaming P2P</string>
-    <string name="p2p_consent_body">Esta transmissão utiliza tecnologia ponto a ponto (P2P). Ao ativar o P2P, reconheces e concordas que:\n\n\u2022 O teu endereço IP ficará visível para outros pares na rede\n\u2022 És o único responsável pelo conteúdo a que acedes\n\u2022 Confirmas que tens o direito legal de transmitir este conteúdo na tua jurisdição\n\u2022 O CinemaOS não aloja, distribui nem controla qualquer conteúdo P2P\n\u2022 O CinemaOS não assume qualquer responsabilidade por quaisquer consequências legais decorrentes da tua utilização do streaming P2P\n\nUtilizas esta funcionalidade inteiramente por tua conta e risco. O P2P pode ser desativado a qualquer momento nas Definições.</string>
+    <string name="p2p_consent_body">Esta transmissão utiliza tecnologia ponto a ponto (P2P). Ao ativar o P2P, reconheces e concordas que:\n\n\u2022 O teu endereço IP ficará visível para outros pares na rede\n\u2022 És o único responsável pelo conteúdo a que acedes\n\u2022 Confirmas que tens o direito legal de transmitir este conteúdo na tua jurisdição\n\u2022 O BNKHUB não aloja, distribui nem controla qualquer conteúdo P2P\n\u2022 O BNKHUB não assume qualquer responsabilidade por quaisquer consequências legais decorrentes da tua utilização do streaming P2P\n\nUtilizas esta funcionalidade inteiramente por tua conta e risco. O P2P pode ser desativado a qualquer momento nas Definições.</string>
     <string name="p2p_consent_enable">Ativar P2P</string>
     <string name="p2p_consent_cancel">Cancelar</string>
     <string name="settings_p2p_title">Streaming P2P</string>
@@ -2445,7 +2445,7 @@
     <string name="catalog_see_all_from">de %1$s</string>
     <string name="catalog_see_all_empty_title">Nenhum item disponível</string>
     <string name="catalog_see_all_empty_subtitle">Experimenta um catálogo diferente ou volta mais tarde</string>
-    <string name="layout_selection_welcome">Bem-vindo ao CinemaOS</string>
+    <string name="layout_selection_welcome">Bem-vindo ao BNKHUB</string>
     <string name="layout_selection_subtitle">Escolhe o layout do teu ecrã inicial</string>
     <string name="layout_selection_continue">Continuar</string>
 
@@ -2462,7 +2462,7 @@
     <string name="update_unknown_sources">Permite instalações de fontes desconhecidas para continuar.</string>
     <!-- AccountScreen -->
     <string name="account_title">Conta</string>
-    <string name="account_sign_in_description">Inicia sessão para sincronizar a tua biblioteca, progresso de visualização, extensões e plugins entre dispositivos. A sincronização da biblioteca usa a Sincronização CinemaOS quando o Trakt não está ligado, e o progresso de visualização pode usar o Trakt ou a Sincronização CinemaOS.</string>
+    <string name="account_sign_in_description">Inicia sessão para sincronizar a tua biblioteca, progresso de visualização, extensões e plugins entre dispositivos. A sincronização da biblioteca usa a Sincronização BNKHUB quando o Trakt não está ligado, e o progresso de visualização pode usar o Trakt ou a Sincronização BNKHUB.</string>
     <string name="account_sync_code_title">Código de sincronização</string>
     <string name="account_sync_code_description">Sincroniza entre dispositivos sem criar uma conta.</string>
     <string name="account_linked_devices">Dispositivos ligados (%1$d)</string>
@@ -2636,7 +2636,7 @@
     <string name="cd_preview">Pré-visualizar</string>
     <string name="cd_test">Testar</string>
     <string name="cd_unlink">Desligar</string>
-    <string name="cd_nuvio_logo">CinemaOS TV</string>
+    <string name="cd_nuvio_logo">BNKHUB</string>
     <string name="cd_enable_scraper">Ativar %1$s</string>
     <string name="cd_enable_addon">Ativar %1$s</string>
     <string name="cd_color_swatch">Cor %1$s</string>
@@ -2654,7 +2654,7 @@
     <string name="cd_expand">Expandir %1$s</string>
     <string name="cd_collapse">Recolher %1$s</string>
     <string name="cd_qr_login">Código de início de sessão por QR</string>
-    <string name="cd_nuvio">CinemaOS</string>
+    <string name="cd_nuvio">BNKHUB</string>
     <string name="debug_signin_success">Sessão iniciada com sucesso</string>
     <string name="debug_generate_description">Item %1$s #%2$d gerado por depuração</string>
     <string name="debug_generate_result_failed">Falha: %1$s</string>
@@ -2796,7 +2796,7 @@
     <string name="collections_editor_tmdb_list_helper">Exemplo: https://www.themoviedb.org/list/8504994 ou 8504994.</string>
     <string name="collections_editor_tmdb_person_id">ID de pessoa</string>
     <string name="collections_editor_tmdb_person_helper">Exemplo: https://www.themoviedb.org/person/31-tom-hanks ou 31.</string>
-    <string name="collections_editor_tmdb_title_helper">Apresentado como o nome da fila/separador. Se estiver em branco, o CinemaOS cria um a partir da fonte.</string>
+    <string name="collections_editor_tmdb_title_helper">Apresentado como o nome da fila/separador. Se estiver em branco, o BNKHUB cria um a partir da fonte.</string>
     <string name="collections_editor_tmdb_quick_genres">Géneros rápidos</string>
     <string name="collections_editor_tmdb_quick_languages">Idiomas rápidos</string>
     <string name="collections_editor_tmdb_quick_countries">Países rápidos</string>
@@ -2978,7 +2978,7 @@
     <string name="autoplay_regex_preset_no_remux_hdr">Sem REMUX/HDR</string>
 
     <!-- Playback settings sections -->
-    <string name="playback_player_internal_desc">Usar o leitor incorporado do CinemaOS TV</string>
+    <string name="playback_player_internal_desc">Usar o leitor incorporado do BNKHUB</string>
     <!-- Player runtime: torrent overlay + tracks -->
     <string name="player_torrent_peer_info">%1$d seeds · %2$d peers</string>
     <string name="player_torrent_buffered_status">%1$s em buffer · %2$s · %3$s</string>

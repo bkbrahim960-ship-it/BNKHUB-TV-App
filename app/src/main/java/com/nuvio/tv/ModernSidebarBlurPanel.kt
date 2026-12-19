@@ -113,20 +113,21 @@ internal fun ModernSidebarBlurPanel(
     val bgCard = colors.BackgroundCard
     val borderBase = colors.Border
     val isAmoledBlack = bgElevated == Color.Black
-    val panelBackgroundBrush = remember(blurEnabled, isAmoledBlack, bgElevated, bgCard) {
-        val baseColor = if (isAmoledBlack) Color.Black else Color(0xFF161618)
+    val panelBackgroundBrush = remember(blurEnabled, isAmoledBlack, bgElevated, bgCard, colors.Secondary) {
+        val topColor = if (isAmoledBlack) Color(0xFF120316) else Color(0xFF26092D)
+        val bottomColor = if (isAmoledBlack) Color.Black else Color(0xFF110315)
         val alpha = when {
-            blurEnabled -> 0.65f
-            isAmoledBlack -> 1f
-            else -> 0.97f
+            blurEnabled -> 0.72f
+            isAmoledBlack -> 0.96f
+            else -> 0.95f
         }
         Brush.verticalGradient(listOf(
-            baseColor.copy(alpha = alpha),
-            baseColor.copy(alpha = alpha)
+            topColor.copy(alpha = alpha),
+            bottomColor.copy(alpha = alpha)
         ))
     }
-    val panelBorderColor = remember(isAmoledBlack, blurEnabled, borderBase) {
-        if (!blurEnabled && isAmoledBlack) borderBase.copy(alpha = 0.9f) else Color.Transparent
+    val panelBorderColor = remember(isAmoledBlack, blurEnabled, borderBase, colors.Secondary) {
+        colors.Secondary.copy(alpha = if (blurEnabled) 0.40f else 0.50f)
     }
 
     Column(
@@ -248,9 +249,9 @@ private fun SidebarNavigationItem(
     val palette = NuvioTheme.palette
     val accentColor = palette.secondary
     val backgroundColorTarget = when {
-        isFocused && selected -> accentColor.copy(alpha = 0.28f)
-        isFocused -> Color.White.copy(alpha = 0.12f)
-        selected -> accentColor.copy(alpha = 0.15f)
+        isFocused && selected -> accentColor.copy(alpha = 0.34f)
+        isFocused -> accentColor.copy(alpha = 0.22f)
+        selected -> accentColor.copy(alpha = 0.16f)
         else -> Color.Transparent
     }
     val animatedBackgroundColor by animateColorAsState(

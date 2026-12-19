@@ -120,9 +120,9 @@ class NuvioColorScheme(
     val PlayerOverlay = palette.playerOverlay
     val Divider = palette.divider
 
-    val Primary = NuvioPrimitives.neutral500
-    val PrimaryVariant = NuvioPrimitives.neutral650
-    val OnPrimary = NuvioPrimitives.white
+    val Primary = palette.secondary
+    val PrimaryVariant = palette.secondaryVariant
+    val OnPrimary = palette.onSecondary
     val Secondary = palette.secondary
     val SecondaryVariant = palette.secondaryVariant
     val OnSecondary = palette.onSecondary
@@ -211,9 +211,9 @@ class NuvioColorScheme(
         imageScrim = ImageScrim,
         posterFallback = PosterFallback,
         videoControlsScrim = VideoControlsScrim,
-        glassPanelTop = Color(0xD64A4F59),
-        glassPanelMiddle = Color(0xCC3F454F),
-        glassPanelBottom = Color(0xC640474F),
+        glassPanelTop = palette.surfaceVariant.copy(alpha = 0.88f),
+        glassPanelMiddle = palette.panel.copy(alpha = 0.84f),
+        glassPanelBottom = palette.background.copy(alpha = 0.86f),
         glow = FocusRing.copy(alpha = 0.32f)
     )
 
@@ -280,9 +280,9 @@ object NuvioColors {
         @ReadOnlyComposable
         get() = NuvioTheme.colors.SurfaceVariant
 
-    val Primary = NuvioPrimitives.neutral500
-    val PrimaryVariant = NuvioPrimitives.neutral650
-    val OnPrimary = NuvioPrimitives.white
+    val Primary = palette.secondary
+    val PrimaryVariant = palette.secondaryVariant
+    val OnPrimary = palette.onSecondary
     val TextPrimary = NuvioPrimitives.white
     val TextSecondary = NuvioPrimitives.neutral400
     val TextTertiary = NuvioPrimitives.neutral600

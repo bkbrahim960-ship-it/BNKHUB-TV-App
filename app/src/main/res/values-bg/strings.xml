@@ -97,7 +97,7 @@
     
     <string name="home_no_addons">Няма инсталирани добавки. Добавете една, за да започнете.</string>
     <string name="home_no_catalog_addons">Няма инсталирани добавки за каталог. Инсталирайте добавка за каталог, за да видите съдържанието.</string>
-    <string name="auth_notice_nuvio_logged_out">Излезли сте от CinemaOS. Моля, влезте отново.</string>
+    <string name="auth_notice_nuvio_logged_out">Излезли сте от BNKHUB. Моля, влезте отново.</string>
     <string name="auth_notice_trakt_logged_out">Излезли сте от Trakt. Моля, свържете се отново.</string>
     <string name="error_generic">Възникна грешка</string>
     
@@ -368,7 +368,7 @@
     <string name="appearance_settings_style">Стил на настройките</string>
     <string name="appearance_settings_style_subtitle">Изберете как да се представят екраните с настройки</string>
     <string name="appearance_launcher_artwork">Рисунки на стартера</string>
-    <string name="appearance_launcher_artwork_subtitle">Изберете как CinemaOS да се показва на началния екран на вашия телевизор</string>
+    <string name="appearance_launcher_artwork_subtitle">Изберете как BNKHUB да се показва на началния екран на вашия телевизор</string>
     <string name="ambient_mode_title">Режим на околната среда</string>
     <string name="ambient_mode_subtitle">Показвайте произведения на изкуството от вашите каталози, докато телевизорът е неактивен</string>
     <string name="ambient_mode_enabled_subtitle">Запълване на екрана с фонове след период без дистанционно управление</string>
@@ -388,7 +388,7 @@
     <string name="appearance_app_icon_picker_title">Избор на икона и банер на приложението</string>
     <string name="appearance_app_icon_picker_subtitle">Всеки стил включва съответстваща квадратна икона и телевизионен банер</string>
     <string name="appearance_app_icon_confirmation_title">Да се промени ли иконата на приложението?</string>
-    <string name="appearance_app_icon_confirmation_message">Промяната на %1$s ще затвори CinemaOS. Телевизионният банер може да изисква рестартиране на устройството, преди да се актуализира. Изберете OK, за да продължите.</string>
+    <string name="appearance_app_icon_confirmation_message">Промяната на %1$s ще затвори BNKHUB. Телевизионният банер може да изисква рестартиране на устройството, преди да се актуализира. Изберете OK, за да продължите.</string>
     <string name="appearance_app_icon_change_failed">Иконата и банерът не можаха да бъдат променени. Моля, опитайте отново.</string>
     <string name="appearance_app_icon_original">Оригинал</string>
     <string name="appearance_app_icon_arctic_blue">Арктическо синьо</string>
@@ -427,37 +427,37 @@
     <string name="update_channel_beta_description">Ранни актуализации, които може да съдържат грешки, да нарушават функции или да се държат неочаквано.</string>
     <string name="about_privacy_policy">Политика за поверителност</string>
     <string name="about_privacy_policy_subtitle">Вижте нашата политика за поверителност</string>
-    <string name="support_nuvio_name">Поддръжка на CinemaOS</string>
-    <string name="about_supporters_contributors">Подкрепете CinemaOS</string>
+    <string name="support_nuvio_name">Поддръжка на BNKHUB</string>
+    <string name="about_supporters_contributors">Подкрепете BNKHUB</string>
     <string name="about_supporters_contributors_subtitle">Подкрепете проекта и вижте заслугите на общността</string>
     <string name="about_licenses_attributions">Лицензи и посочване на авторството</string>
     <string name="about_licenses_attributions_subtitle">Източници на данни, благодарности и лицензи за Android</string>
     <string name="licenses_attributions_title">Лицензи и посочване на авторството</string>
-    <string name="licenses_attributions_subtitle">Доставчици на данни, кредити за услуги и лицензи за възпроизвеждане на Android, използвани от CinemaOS.</string>
+    <string name="licenses_attributions_subtitle">Доставчици на данни, кредити за услуги и лицензи за възпроизвеждане на Android, използвани от BNKHUB.</string>
     <string name="licenses_attributions_section_app">ЛИЦЕНЗ ЗА ПРИЛОЖЕНИЕ</string>
     <string name="licenses_attributions_section_data">ДАННИ И УСЛУГИ</string>
     <string name="licenses_attributions_section_playback">ЛИЦЕНЗИ ЗА ВЪЗПРОИЗВЕЖДАНЕ НА ANDROID</string>
     <string name="licenses_attributions_section_ui">БИБЛИОТЕКИ С ПОТРЕБИТЕЛСКИ ИНТЕРНЕТ</string>
     <string name="licenses_attributions_haze_title">Haze 1.7.2</string>
     <string name="licenses_attributions_haze_body">Използва се за ефекти на размазване на фона. Създадено от Крис Бейнс. Лицензирано под Apache License, версия 2.0.</string>
-    <string name="licenses_attributions_nuvio_title">CinemaOS телевизор</string>
+    <string name="licenses_attributions_nuvio_title">BNKHUB телевизор</string>
     <string name="licenses_attributions_nuvio_body">Изходният код и лицензионните условия са достъпни в хранилището на проекта. Лицензиран под GNU General Public License v3.0.</string>
     <string name="licenses_attributions_tmdb_title">Базата данни за филми (TMDB)</string>
-    <string name="licenses_attributions_tmdb_body">CinemaOS използва TMDB API за метаданни за филми и телевизионни предавания, произведения на изкуството, трейлъри, актьорски състав, подробности за продукцията, колекции и препоръки. Този продукт използва TMDB API, но не е одобрен или сертифициран от TMDB.</string>
+    <string name="licenses_attributions_tmdb_body">BNKHUB използва TMDB API за метаданни за филми и телевизионни предавания, произведения на изкуството, трейлъри, актьорски състав, подробности за продукцията, колекции и препоръки. Този продукт използва TMDB API, но не е одобрен или сертифициран от TMDB.</string>
     <string name="licenses_attributions_trakt_title">Тракт</string>
-    <string name="licenses_attributions_trakt_body">CinemaOS се свързва с Trakt за удостоверяване на акаунта, история на гледане, синхронизиране на напредъка, данни от библиотеката, оценки, списъци и коментари. CinemaOS не е свързан с Trakt или не е одобрен от него.</string>
+    <string name="licenses_attributions_trakt_body">BNKHUB се свързва с Trakt за удостоверяване на акаунта, история на гледане, синхронизиране на напредъка, данни от библиотеката, оценки, списъци и коментари. BNKHUB не е свързан с Trakt или не е одобрен от него.</string>
     <string name="licenses_attributions_simkl_title">Simkl</string>
-    <string name="licenses_attributions_simkl_body">CinemaOS се свързва със Simkl за удостоверяване на акаунт, списъци за гледане, история на гледане, напредък на възпроизвеждане и скробълинг. Данните за проследяване на филми, телевизионни предавания и аниме се предоставят от Simkl. CinemaOS не е свързан с или одобрен от Simkl.</string>
+    <string name="licenses_attributions_simkl_body">BNKHUB се свързва със Simkl за удостоверяване на акаунт, списъци за гледане, история на гледане, напредък на възпроизвеждане и скробълинг. Данните за проследяване на филми, телевизионни предавания и аниме се предоставят от Simkl. BNKHUB не е свързан с или одобрен от Simkl.</string>
     <string name="licenses_attributions_premiumize_title">Премиумизиране</string>
-    <string name="licenses_attributions_premiumize_body">CinemaOS се свързва с Premiumize за удостоверяване на акаунт, достъп до облачна библиотека, проверки на кеша и функции за възпроизвеждане в облака. CinemaOS не е свързан с Premiumize или одобрен от него.</string>
+    <string name="licenses_attributions_premiumize_body">BNKHUB се свързва с Premiumize за удостоверяване на акаунт, достъп до облачна библиотека, проверки на кеша и функции за възпроизвеждане в облака. BNKHUB не е свързан с Premiumize или одобрен от него.</string>
     <string name="licenses_attributions_torbox_title">TorBox</string>
-    <string name="licenses_attributions_torbox_body">CinemaOS се свързва с TorBox за удостоверяване на акаунт, достъп до облачна библиотека, проверки на кеша и функции за възпроизвеждане в облака. CinemaOS не е свързан с TorBox или не е одобрен от него.</string>
+    <string name="licenses_attributions_torbox_body">BNKHUB се свързва с TorBox за удостоверяване на акаунт, достъп до облачна библиотека, проверки на кеша и функции за възпроизвеждане в облака. BNKHUB не е свързан с TorBox или не е одобрен от него.</string>
     <string name="licenses_attributions_mdblist_title">MDBList</string>
-    <string name="licenses_attributions_mdblist_body">CinemaOS използва MDBList за оценки, история на гледане и проследяване на възпроизвеждане. CinemaOS не е свързан с MDBList или не е одобрен от него.</string>
+    <string name="licenses_attributions_mdblist_body">BNKHUB използва MDBList за оценки, история на гледане и проследяване на възпроизвеждане. BNKHUB не е свързан с MDBList или не е одобрен от него.</string>
     <string name="licenses_attributions_introdb_title">IntroDB</string>
-    <string name="licenses_attributions_introdb_body">CinemaOS използва IntroDB API за предоставяни от общността интро, резюме, надписи и времеви отпечатъци за предварителен преглед, използвани от контролите за пропускане. CinemaOS не е свързан с или одобрен от IntroDB.</string>
+    <string name="licenses_attributions_introdb_body">BNKHUB използва IntroDB API за предоставяни от общността интро, резюме, надписи и времеви отпечатъци за предварителен преглед, използвани от контролите за пропускане. BNKHUB не е свързан с или одобрен от IntroDB.</string>
     <string name="licenses_attributions_imdb_title">IMDb некомерсиални набори от данни</string>
-    <string name="licenses_attributions_imdb_body">CinemaOS използва некомерсиални набори от данни на IMDb, включително title.ratings.tsv.gz, за оценки и брой гласове в IMDb. Информацията е предоставена от IMDb (https://www.imdb.com). Използва се с разрешение. Данните от IMDb са за лична и некомерсиална употреба съгласно условията на IMDb.</string>
+    <string name="licenses_attributions_imdb_body">BNKHUB използва некомерсиални набори от данни на IMDb, включително title.ratings.tsv.gz, за оценки и брой гласове в IMDb. Информацията е предоставена от IMDb (https://www.imdb.com). Използва се с разрешение. Данните от IMDb са за лична и некомерсиална употреба съгласно условията на IMDb.</string>
     <string name="licenses_attributions_exoplayer_title">AndroidX Media3 ExoPlayer 1.8.0</string>
     <string name="licenses_attributions_exoplayer_body">Използва се като енджин за възпроизвеждане на Android. Лицензиран под Apache License, версия 2.0.</string>
     <string name="licenses_attributions_libmpv_title">libmpv / libmpv-android</string>
@@ -482,7 +482,7 @@
     <string name="tracking_accounts_title">Профили</string>
     <string name="tracking_accounts_subtitle">Свързване и управление на услуги за проследяване</string>
     <string name="tracking_sources_title">Източници</string>
-    <string name="tracking_sources_subtitle">Изберете къде CinemaOS да чете вашата библиотека и да наблюдава напредъка. Възпроизвеждането се прехвърля към всяка свързана услуга.</string>
+    <string name="tracking_sources_subtitle">Изберете къде BNKHUB да чете вашата библиотека и да наблюдава напредъка. Възпроизвеждането се прехвърля към всяка свързана услуга.</string>
     <string name="tracking_trakt_features_title">Характеристики на Trakt</string>
     <string name="tracking_trakt_features_subtitle">История, отзиви и препоръки, специфични за Trakt</string>
     <string name="tracking_simkl_features_title">Функции на Simkl</string>
@@ -499,8 +499,8 @@
     <string name="tracking_status_connecting">Свързване</string>
     <string name="tracking_finish_connection">Завършване на одобрението на връзката</string>
     <string name="tracking_connecting_provider">Стартиране на %1$s връзка…</string>
-    <string name="tracking_watch_progress_dialog_subtitle">Изберете услугата, която CinemaOS ще прочете за възобновяване и продължаване на наблюдението. Скробблирането остава активно за всяка свързана услуга.</string>
-    <string name="tracking_library_source_dialog_subtitle">Изберете услугата, която CinemaOS чете за вашата библиотека. Възпроизвеждането се пренасочва към всяка свързана услуга.</string>
+    <string name="tracking_watch_progress_dialog_subtitle">Изберете услугата, която BNKHUB ще прочете за възобновяване и продължаване на наблюдението. Скробблирането остава активно за всяка свързана услуга.</string>
+    <string name="tracking_library_source_dialog_subtitle">Изберете услугата, която BNKHUB чете за вашата библиотека. Възпроизвеждането се пренасочва към всяка свързана услуга.</string>
     <string name="tracking_trakt_progress_required">Налично, когато Trakt е източникът за напредък при гледане</string>
     <string name="trakt_name">Тракт</string>
     <string name="simkl_name">Симкл</string>
@@ -510,7 +510,7 @@
     <string name="settings_advanced_subtitle">Производителност, навигация, кеш и диагностика</string>
     <string name="experience_mode_essential">Основно</string>
     <string name="experience_mode_advanced">Разширено</string>
-    <string name="experience_mode_choose_title">Изберете вашето CinemaOS изживяване</string>
+    <string name="experience_mode_choose_title">Изберете вашето BNKHUB изживяване</string>
     <string name="experience_mode_choose_subtitle">Започнете с простото или отключете всяка персонализация. Можете да превключвате по всяко време.</string>
     <string name="experience_mode_essential_card_subtitle">Фокусирана настройка, добавки, основи на възпроизвеждането, Trakt и настройки на акаунта.</string>
     <string name="experience_mode_advanced_card_subtitle">Пълни настройки, контроли за оформление, подреждане в каталога, колекции, плъгини и диагностика.</string>
@@ -620,8 +620,8 @@
     <string name="buffer_safe_status">Безопасно: В рамките на препоръчителния лимит за вашето устройство.</string>
     <string name="buffer_unsafe_warning">Предупреждение: Превишава препоръчителния безопасен лимит (%1$d MB) за вашето %2$s устройство. Може да причини сривове на приложението.</string>
     <string name="buffer_auto_limit_active">Автоматично мащабиран безопасен лимит: %d MB</string>
-    <string name="advanced_nuvio_focus_scroll">Превъртане на фокуса с CinemaOS</string>
-    <string name="advanced_nuvio_focus_scroll_subtitle">Използвайте персонализираната анимация и позициониране на глобалния фокус при превъртане на CinemaOS.</string>
+    <string name="advanced_nuvio_focus_scroll">Превъртане на фокуса с BNKHUB</string>
+    <string name="advanced_nuvio_focus_scroll_subtitle">Използвайте персонализираната анимация и позициониране на глобалния фокус при превъртане на BNKHUB.</string>
     <string name="advanced_rgb565">Декодиране на RGB565 изображения</string>
     <string name="advanced_rgb565_subtitle">Използвайте 16-битов цвят с по-малко памет за допустими непрозрачни изображения. Промяната на това рестартира приложението.</string>
     <string name="advanced_memory_only_vertical_scroll">Вертикално скролиране само с памет</string>
@@ -663,21 +663,21 @@
     <string name="action_back">Назад</string>
     <string name="action_close">Затвори</string>
     
-    <string name="supporters_contributors_title">Подкрепете CinemaOS</string>
-    <string name="supporters_contributors_subtitle">Хората, които подкрепят CinemaOS, и сътрудниците, които го изграждат в телевизионни и мобилни устройства.</string>
+    <string name="supporters_contributors_title">Подкрепете BNKHUB</string>
+    <string name="supporters_contributors_subtitle">Хората, които подкрепят BNKHUB, и сътрудниците, които го изграждат в телевизионни и мобилни устройства.</string>
     <string name="supporters_contributors_supporters_copy">Поддръжниците и дарителите помагат за развитието на проекта, финансират инфраструктурата и осигуряват място за амбициозни функции.</string>
-    <string name="supporters_contributors_donate_copy">CinemaOS ще остане безплатен и с отворен код. Ако искате да подкрепите проекта, можете да помогнете за покриване на времето и инфраструктурата, които стоят зад него.</string>
+    <string name="supporters_contributors_donate_copy">BNKHUB ще остане безплатен и с отворен код. Ако искате да подкрепите проекта, можете да помогнете за покриване на времето и инфраструктурата, които стоят зад него.</string>
     <string name="supporters_contributors_donation_progress_title">Сървър и поддръжка този месец</string>
     <string name="supporters_contributors_donation_progress_complete">Покрито. Допълнителна подкрепа вече отива за разработка.</string>
     <string name="supporters_contributors_donation_progress_remaining">След 100%, допълнителната подкрепа отива за разработка.</string>
     <string name="supporters_contributors_loading_donation_progress">Зареждане на напредъка на финансирането...</string>
-    <string name="supporters_contributors_donate_button">Подкрепете CinemaOS</string>
+    <string name="supporters_contributors_donate_button">Подкрепете BNKHUB</string>
     <string name="supporters_contributors_qr_title">Сканирайте, за да подкрепите</string>
-    <string name="supporters_contributors_qr_subtitle">Отворете връзката на телефона си, за да подкрепите CinemaOS.</string>
+    <string name="supporters_contributors_qr_subtitle">Отворете връзката на телефона си, за да подкрепите BNKHUB.</string>
     <string name="supporters_contributors_qr_hint">Насочете камерата си към QR кода или използвайте бутона по-долу.</string>
     <string name="supporters_contributors_back_button">Обратно към подробностите</string>
-    <string name="supporter_membership_title">Членство за поддръжници на CinemaOS</string>
-    <string name="supporter_membership_description">Подкрепата за CinemaOS помага за покриване на инфраструктурата и текущото развитие, като същевременно основното изживяване остава безплатно за всички.</string>
+    <string name="supporter_membership_title">Членство за поддръжници на BNKHUB</string>
+    <string name="supporter_membership_description">Подкрепата за BNKHUB помага за покриване на инфраструктурата и текущото развитие, като същевременно основното изживяване остава безплатно за всички.</string>
     <string name="supporter_membership_view">Преглед на членството</string>
     <string name="supporter_membership_manage">Управление на членството</string>
     <string name="supporter_membership_refresh">Обновяване</string>
@@ -690,7 +690,7 @@
     <string name="supporter_membership_tier_supporter">Поддръжник</string>
     <string name="supporter_membership_tier_supporter_plus">Поддръжник Плюс</string>
     <string name="supporter_membership_connected_title">Patreon е свързан</string>
-    <string name="supporter_membership_connected_description">В този Patreon акаунт не е намерено активно ниво в CinemaOS. Вижте наличните опции или опреснете страницата, след като промените членството си в Patreon.</string>
+    <string name="supporter_membership_connected_description">В този Patreon акаунт не е намерено активно ниво в BNKHUB. Вижте наличните опции или опреснете страницата, след като промените членството си в Patreon.</string>
     <string name="supporter_membership_scan_support">Сканирайте, за да видите членството</string>
     <string name="supporter_membership_scan_support_description">Отворете страницата за членство на поддръжници на телефона си.</string>
     <string name="supporter_membership_scan_manage">Сканиране за управление на членството</string>
@@ -705,13 +705,13 @@
     <string name="supporters_no_message">Няма споделено съобщение.</string>
     <string name="supporters_level_supporter">Поддръжник</string>
     <string name="supporters_level_supporter_plus">Поддръжник+</string>
-    <string name="supporters_since">Подкрепяме CinemaOS от %1$s</string>
-    <string name="supporters_since_unknown">С гордост подкрепяме CinemaOS</string>
+    <string name="supporters_since">Подкрепяме BNKHUB от %1$s</string>
+    <string name="supporters_since_unknown">С гордост подкрепяме BNKHUB</string>
     <string name="supporters_open_donations">Отваряне на страницата за поддръжка</string>
     <string name="sponsors_loading">Зареждане на спонсори…</string>
     <string name="sponsors_empty">Все още не са намерени спонсори.</string>
     <string name="sponsors_error_title">Не можаха да се заредят спонсорите</string>
-    <string name="sponsors_detail_copy">Спонсорите помагат за развитието на CinemaOS чрез подкрепа в различните етапи на разработка.</string>
+    <string name="sponsors_detail_copy">Спонсорите помагат за развитието на BNKHUB чрез подкрепа в различните етапи на разработка.</string>
     <string name="sponsors_channel_unavailable">Каналът на спонсора не е наличен.</string>
     <string name="sponsors_open_channel">Отвори канала за спонсори</string>
     <string name="contributors_loading">Зареждане на сътрудници от GitHub…</string>
@@ -801,8 +801,8 @@
     <string name="playback_player_ask_desc">Избирай играча всеки път</string>
     <string name="playback_player_auto">Автоматично (най-добро за съдържание)</string>
     <string name="playback_player_auto_desc">ExoPlayer за филми и телевизионни предавания · MPV за аниме</string>
-    <string name="playback_engine_exoplayer_desc">Най-добра съвместимост с текущите функции на CinemaOS.</string>
-    <string name="playback_engine_mvplayer_desc">Използва libmpv с CinemaOS OSD контроли. Експериментално.</string>
+    <string name="playback_engine_exoplayer_desc">Най-добра съвместимост с текущите функции на BNKHUB.</string>
+    <string name="playback_engine_mvplayer_desc">Използва libmpv с BNKHUB OSD контроли. Експериментално.</string>
     
     <string name="video_section">Видео</string>
     <string name="playback_true_black_letterbox">Истински черни ленти</string>
@@ -1304,7 +1304,7 @@
     <string name="debrid_disconnect">Изключване</string>
     <string name="debrid_device_auth_connected">%1$s е свързано с това устройство.</string>
     <string name="debrid_device_auth_starting">Стартиране на защитено влизане...</string>
-    <string name="debrid_device_auth_instructions">Сканирайте QR кода и въведете този код, за да одобрите CinemaOS.</string>
+    <string name="debrid_device_auth_instructions">Сканирайте QR кода и въведете този код, за да одобрите BNKHUB.</string>
     <string name="debrid_device_auth_code_copied">Кодът е копиран.</string>
     <string name="debrid_device_auth_waiting">Изчаква се одобрение...</string>
     <string name="debrid_device_auth_failed">Не можа да започне влизането.</string>
@@ -1499,21 +1499,21 @@
     <string name="trakt_watch_progress_title">Наблюдение на напредъка</string>
     <string name="trakt_watch_progress_subtitle">Изберете кои сили на източника на прогрес да се възобновят и да продължите да гледате</string>
     <string name="trakt_watch_progress_dialog_title">Наблюдение на напредъка</string>
-    <string name="trakt_watch_progress_dialog_subtitle">Изберете дали за възобновяване и продължаване на гледането да се използва Trakt или CinemaOS Sync, докато скробълингът в Trakt остава активен.</string>
+    <string name="trakt_watch_progress_dialog_subtitle">Изберете дали за възобновяване и продължаване на гледането да се използва Trakt или BNKHUB Sync, докато скробълингът в Trakt остава активен.</string>
     <string name="trakt_watch_progress_source_trakt">Тракт</string>
-    <string name="trakt_watch_progress_source_nuvio">Синхронизиране с CinemaOS</string>
+    <string name="trakt_watch_progress_source_nuvio">Синхронизиране с BNKHUB</string>
     <string name="trakt_library_source_title">Източник на библиотеката</string>
-    <string name="trakt_library_source_subtitle">Изберете кой източник CinemaOS чете за вашата библиотека</string>
+    <string name="trakt_library_source_subtitle">Изберете кой източник BNKHUB чете за вашата библиотека</string>
     <string name="trakt_library_source_dialog_title">Източник на библиотеката</string>
     <string name="trakt_library_source_dialog_subtitle">Изберете къде да запазвате и управлявате библиотечните си елементи</string>
     <string name="trakt_library_source_trakt">Тракт</string>
-    <string name="trakt_library_source_nuvio">Библиотека CinemaOS</string>
+    <string name="trakt_library_source_nuvio">Библиотека BNKHUB</string>
     <string name="trakt_library_source_trakt_selected">Библиотеката на Trakt е избрана</string>
-    <string name="trakt_library_source_nuvio_selected">Избрана е библиотека CinemaOS</string>
+    <string name="trakt_library_source_nuvio_selected">Избрана е библиотека BNKHUB</string>
     <string name="trakt_setting_on">Включено</string>
     <string name="trakt_setting_off">Изключено</string>
     <string name="trakt_watch_progress_trakt_selected">Източникът на напредъка при гледане е зададен на Trakt</string>
-    <string name="trakt_watch_progress_nuvio_selected">Източникът на напредъка на гледане е зададен на CinemaOS Sync</string>
+    <string name="trakt_watch_progress_nuvio_selected">Източникът на напредъка на гледане е зададен на BNKHUB Sync</string>
     <string name="trakt_continue_watching_window">Прозорец за продължаване на гледането</string>
     <string name="trakt_continue_watching_subtitle">Историята на тракта се взема предвид за продължаване на гледането</string>
     <string name="trakt_unaired_next_up">Неизлъчени следващи епизоди</string>
@@ -1542,7 +1542,7 @@
     <string name="trakt_stat_watched_hours">Часове на гледане</string>
     <string name="trakt_disconnect">Изключване</string>
     <string name="trakt_disconnect_title">Да се прекъсне ли връзката с Trakt?</string>
-    <string name="trakt_disconnect_subtitle">Това ще прекъсне връзката на вашия Trakt акаунт с CinemaOS.</string>
+    <string name="trakt_disconnect_subtitle">Това ще прекъсне връзката на вашия Trakt акаунт с BNKHUB.</string>
     <string name="trakt_login">Вход</string>
     <string name="trakt_retry">Повторен опит</string>
     <string name="trakt_back">Назад</string>
@@ -1619,11 +1619,11 @@
     <string name="profile_addons">добавки</string>
     <string name="profile_plugins">плъгини</string>
     <string name="profile_choose_avatar">Избор на аватар</string>
-    <string name="profile_custom_avatar_web_panel_note">URL адресите за персонализирани аватари могат да бъдат конфигурирани от уеб панела на CinemaOS.</string>
+    <string name="profile_custom_avatar_web_panel_note">URL адресите за персонализирани аватари могат да бъдат конфигурирани от уеб панела на BNKHUB.</string>
     <string name="profile_editor_tab_avatar">Аватар</string>
     <string name="profile_editor_tab_background">Фон</string>
     <string name="profile_choose_background">Избор на фон на профила</string>
-    <string name="profile_background_member_note">Персонализираните URL адреси за фон могат да бъдат конфигурирани от уеб панела на CinemaOS.</string>
+    <string name="profile_background_member_note">Персонализираните URL адреси за фон могат да бъдат конфигурирани от уеб панела на BNKHUB.</string>
     <string name="profile_background_normal">Нормален</string>
     <string name="profile_background_custom">Персонализирано</string>
     <string name="profile_avatar_none_selected">Няма избран аватар</string>
@@ -1691,7 +1691,7 @@
     <string name="profile_pin_overlay_set_support">Този ПИН ще бъде необходим преди отваряне на този профил.</string>
     <string name="profile_pin_overlay_confirm_support">Въведете отново същите 4 цифри, за да завършите настройката.</string>
     <string name="profile_pin_overlay_mismatch">ПИН кодовете не съвпадат. Въведете отново нов ПИН.</string>
-    <string name="profile_pin_overlay_forgot_hint">Забравили сте ПИН кода? Нулирайте го от вашия CinemaOS акаунт на уебсайта на CinemaOS.</string>
+    <string name="profile_pin_overlay_forgot_hint">Забравили сте ПИН кода? Нулирайте го от вашия BNKHUB акаунт на уебсайта на BNKHUB.</string>
     <string name="profile_pin_overlay_back_hint">Натиснете назад за отмяна</string>
 
 
@@ -1774,7 +1774,7 @@
     <string name="stream_type_torrent">Торент</string>
     <string name="stream_type_youtube">YouTube</string>
     <string name="p2p_consent_title">P2P стрийминг</string>
-    <string name="p2p_consent_body">Този източник използва технология peer-to-peer (P2P). С активирането на P2P, вие потвърждавате и се съгласявате, че:\n\n\u2022 Вашият IP адрес ще бъде видим за други потребители в мрежата\n\u2022 Вие носите пълна отговорност за съдържанието, до което осъществявате достъп\n\u2022 Вие потвърждавате, че имате законното право да стриймвате това съдържание във вашата юрисдикция\n\u2022 CinemaOS не хоства, не разпространява и не контролира никакво P2P съдържание\n\u2022 CinemaOS не носи отговорност за каквито и да е правни последици, произтичащи от използването на P2P стрийминг от ваша страна\n\nВие използвате тази функция изцяло на ваш собствен риск. P2P може да бъде деактивиран по всяко време в Настройки.</string>
+    <string name="p2p_consent_body">Този източник използва технология peer-to-peer (P2P). С активирането на P2P, вие потвърждавате и се съгласявате, че:\n\n\u2022 Вашият IP адрес ще бъде видим за други потребители в мрежата\n\u2022 Вие носите пълна отговорност за съдържанието, до което осъществявате достъп\n\u2022 Вие потвърждавате, че имате законното право да стриймвате това съдържание във вашата юрисдикция\n\u2022 BNKHUB не хоства, не разпространява и не контролира никакво P2P съдържание\n\u2022 BNKHUB не носи отговорност за каквито и да е правни последици, произтичащи от използването на P2P стрийминг от ваша страна\n\nВие използвате тази функция изцяло на ваш собствен риск. P2P може да бъде деактивиран по всяко време в Настройки.</string>
     <string name="p2p_consent_enable">Активиране на P2P</string>
     <string name="p2p_consent_cancel">Отказ</string>
     <string name="settings_p2p_title">P2P стрийминг</string>
@@ -2357,7 +2357,7 @@
     <string name="catalog_see_all_empty_title">Няма налични артикули</string>
     <string name="catalog_see_all_empty_subtitle">Опитайте друг каталог или проверете отново по-късно</string>
     
-    <string name="layout_selection_welcome">Добре дошли в CinemaOS</string>
+    <string name="layout_selection_welcome">Добре дошли в BNKHUB</string>
     <string name="layout_selection_subtitle">Изберете оформлението на началния си екран</string>
     <string name="layout_selection_continue">Продължи</string>
     
@@ -2374,7 +2374,7 @@
     <string name="update_unknown_sources">Разрешаване на инсталиранията от неизвестни източници.</string>
 <!-- AccountScreen --> 
     <string name="account_title">Акаунт</string>
-    <string name="account_sign_in_description">Влезте, за да синхронизирате библиотеката си, напредъка си в гледането, добавките и плъгините на различни устройства. Синхронизирането на библиотеката използва CinemaOS Sync, когато Trakt не е свързан, а напредъкът в гледането може да използва Trakt или CinemaOS Sync.</string>
+    <string name="account_sign_in_description">Влезте, за да синхронизирате библиотеката си, напредъка си в гледането, добавките и плъгините на различни устройства. Синхронизирането на библиотеката използва BNKHUB Sync, когато Trakt не е свързан, а напредъкът в гледането може да използва Trakt или BNKHUB Sync.</string>
     <string name="account_sync_code_title">Код за синхронизация</string>
     <string name="account_sync_code_description">Синхронизирайте между устройства без създаване на акаунт.</string>
     <string name="account_linked_devices">Свързани устройства (%1$d)</string>
@@ -2552,7 +2552,7 @@
     <string name="cd_trailer_controls">Управление на трейлъра</string>
     <string name="cd_seek_bar">Лента за търсене</string>
     <string name="cd_unlink">Прекратяване на връзката</string>
-    <string name="cd_nuvio_logo">CinemaOSTV</string>
+    <string name="cd_nuvio_logo">BNKHUB</string>
     <string name="cd_trakt_logo">Лого на Trakt</string>
     <string name="cd_trakt_qr">QR код за активиране на Trakt</string>
     <string name="cd_imdb">IMDb</string>
@@ -2564,7 +2564,7 @@
     <string name="cd_expand">Разгъване на %1$s</string>
     <string name="cd_collapse">Свиване на %1$s</string>
     <string name="cd_qr_login">QR код за вход</string>
-    <string name="cd_nuvio">CinemaOS</string>
+    <string name="cd_nuvio">BNKHUB</string>
     
     <string name="debug_signin_success">Влизането е осъществено успешно</string>
     <string name="debug_generate_description">Генериран от грешки %1$s елемент #%2$d</string>
@@ -2707,7 +2707,7 @@
     <string name="collections_editor_tmdb_list_helper">Пример: https://www.themoviedb.org/list/8504994 или 8504994.</string>
     <string name="collections_editor_tmdb_person_id">Идентификационен номер на лице</string>
     <string name="collections_editor_tmdb_person_helper">Пример: https://www.themoviedb.org/person/31-tom-hanks или 31.</string>
-    <string name="collections_editor_tmdb_title_helper">Показва се като име на ред/табл. Ако е празно, CinemaOS създава такъв от източника.</string>
+    <string name="collections_editor_tmdb_title_helper">Показва се като име на ред/табл. Ако е празно, BNKHUB създава такъв от източника.</string>
     <string name="collections_editor_tmdb_quick_genres">Бързи жанрове</string>
     <string name="collections_editor_tmdb_quick_languages">Бързи езици</string>
     <string name="collections_editor_tmdb_quick_countries">Бърз избор на държави</string>
@@ -2889,7 +2889,7 @@
     <string name="autoplay_regex_preset_no_remux_hdr">Без REMUX/HDR</string>
 
 <!-- Playback settings sections --> 
-    <string name="playback_player_internal_desc">Използване на вградения плейър на CinemaOSTV</string>
+    <string name="playback_player_internal_desc">Използване на вградения плейър на BNKHUB</string>
 
 <!-- Player runtime: torrent overlay + tracks --> 
     <string name="player_torrent_peer_info">%1$d начални точки · %2$d пиъри</string>
@@ -2994,9 +2994,9 @@
     <string name="simkl_visit">Посетете Simkl</string>
     <string name="simkl_sync_info_action">Как работи синхронизирането</string>
     <string name="simkl_sync_info_title">Как работи синхронизирането със Simkl</string>
-    <string name="simkl_sync_info_description">CinemaOS автоматично проверява Simkl най-много веднъж на всеки %1$d минути. Промените, направени чрез друго приложение или уебсайта на Simkl, може да отнемат толкова време, за да се покажат.</string>
+    <string name="simkl_sync_info_description">BNKHUB автоматично проверява Simkl най-много веднъж на всеки %1$d минути. Промените, направени чрез друго приложение или уебсайта на Simkl, може да отнемат толкова време, за да се покажат.</string>
     <string name="simkl_sync_info_activity">Всяко обновяване първо проверява дали Simkl докладва промени и изтегля само актуализациите. Това следва правилата на Simkl за API, намалява ненужното използване на данни и помага за поддържане на стабилността на услугата.</string>
-    <string name="simkl_sync_info_manual">Промените, направени в CinemaOS, се изпращат към Simkl незабавно. Използвайте „Синхронизиране сега“, когато искате CinemaOS да проверява за отдалечени промени по-рано.</string>
+    <string name="simkl_sync_info_manual">Промените, направени в BNKHUB, се изпращат към Simkl незабавно. Използвайте „Синхронизиране сега“, когато искате BNKHUB да проверява за отдалечени промени по-рано.</string>
     <string name="simkl_sync_info_library_statuses">Предложенията, поставени в списъците „Задържани“ или „Изтрити“ на Simkl, са скрити от „Продължи гледането“. Те остават скрити, докато са в някой от списъците.</string>
     <string name="simkl_sync_info_docs">Прочетете ръководството за синхронизиране на Simkl</string>
     <string name="error_open_browser_failed">Неуспешно отваряне на браузъра</string>

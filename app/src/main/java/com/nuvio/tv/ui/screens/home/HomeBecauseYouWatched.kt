@@ -54,7 +54,7 @@ internal fun HomeViewModel.observeBecauseYouWatched() {
                 } else {
                     CatalogRow(
                         addonId = BECAUSE_YOU_WATCHED_ADDON_ID,
-                        addonName = "CinemaOS",
+                        addonName = "BNKHUB",
                         addonBaseUrl = "",
                         catalogId = BECAUSE_YOU_WATCHED_CATALOG_ID,
                         catalogName = appContext.getString(R.string.player_post_play_because, name),
