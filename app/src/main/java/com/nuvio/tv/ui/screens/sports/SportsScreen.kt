@@ -358,6 +358,7 @@ fun SportsScreen(
                 liveTvContent(
                     state = uiState.liveTv,
                     searchSupported = uiState.liveTvSearchSupported,
+                    onCategorySelected = viewModel::selectLiveTvCategory,
                     columns = channelColumns,
                     favoriteIds = favoriteIds,
                     onToggleFavorite = viewModel::toggleFavorite,
@@ -373,6 +374,27 @@ fun SportsScreen(
                     }
                 )
             } else {
+                if (uiState.scores.isNotEmpty()) {
+                    item(key = "sports_scores", contentType = "scores") {
+                        val context = androidx.compose.ui.platform.LocalContext.current
+                        val noStream = stringResource(R.string.sports_score_no_stream)
+                        SportsScoresRow(
+                            events = uiState.scores,
+                            horizontalPadding = horizontalPadding,
+                            requesterFor = ::requesterFor,
+                            onFocusKey = onFocusKey,
+                            onEventClick = { event ->
+                                viewModel.findStreamFor(event) { item ->
+                                    if (item != null) {
+                                        onNavigateToDetail(item.id, item.apiType, SportsAddon.BASE_URL)
+                                    } else {
+                                        android.widget.Toast.makeText(context, noStream, android.widget.Toast.LENGTH_LONG).show()
+                                    }
+                                }
+                            }
+                        )
+                    }
+                }
                 val errorRes = uiState.errorRes
                 when {
                     uiState.rows.isEmpty() && errorRes != null -> item(key = "sports_error", contentType = "state") {
@@ -442,6 +464,7 @@ private fun channelCardWidth(shape: PosterShape?): Dp {
 private fun androidx.compose.foundation.lazy.LazyListScope.liveTvContent(
     state: LiveTvState,
     searchSupported: Boolean,
+    onCategorySelected: (String?) -> Unit,
     columns: Int,
     favoriteIds: Set<String>,
     onToggleFavorite: (SportsCardModel) -> Unit,
@@ -466,6 +489,32 @@ private fun androidx.compose.foundation.lazy.LazyListScope.liveTvContent(
                 .widthIn(max = 520.dp)
                 .fillMaxWidth()
         )
+    }
+    if (state.categories.isNotEmpty()) {
+        item(key = "live_tv_categories", contentType = "categories") {
+            LazyRow(
+                modifier = Modifier.fillMaxWidth().focusRestorer(),
+                contentPadding = PaddingValues(horizontal = horizontalPadding),
+                horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.sm)
+            ) {
+                item(key = "category_all") {
+                    SettingsTopBarTab(
+                        title = stringResource(R.string.sports_live_tv_all_channels),
+                        isSelected = state.category == null,
+                        onClick = { onCategorySelected(null) },
+                        modifier = Modifier.chipFocus("category|all", requesterFor, onFocusKey)
+                    )
+                }
+                items(state.categories, key = { "category_$it" }) { category ->
+                    SettingsTopBarTab(
+                        title = category,
+                        isSelected = state.category == category,
+                        onClick = { onCategorySelected(category) },
+                        modifier = Modifier.chipFocus("category|$category", requesterFor, onFocusKey)
+                    )
+                }
+            }
+        }
     }
 
     val errorRes = state.errorRes

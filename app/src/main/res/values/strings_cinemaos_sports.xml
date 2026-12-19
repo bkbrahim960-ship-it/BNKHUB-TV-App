@@ -24,4 +24,9 @@
     <string name="sports_live_tv_empty_title">No channels available right now</string>
     <string name="sports_live_tv_no_results">No channels match your search</string>
     <string name="player_live_pill">LIVE</string>
+    <string name="sports_scores_title">Scores and fixtures</string>
+    <string name="sports_score_today">Today</string>
+    <string name="sports_score_tomorrow">Tomorrow</string>
+    <string name="sports_score_no_stream">No stream for this game yet. Check Live Now closer to kick-off.</string>
+    <string name="sports_live_tv_all_channels">All channels</string>
 </resources>
