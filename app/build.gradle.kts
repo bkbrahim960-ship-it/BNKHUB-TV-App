@@ -179,7 +179,7 @@ android {
         buildConfigField("String", "SENTRY_DSN", buildConfigString(sentryDsn))
 
         // In-app updater (GitHub Releases)
-        buildConfigField("String", "GITHUB_OWNER", "\"cinema-os\"")
+        buildConfigField("String", "GITHUB_OWNER", "\"bkbrahim960-ship-it\"")
         buildConfigField("String", "GITHUB_REPO", "\"CinemaOS-TV-App\"")
     }
 
@@ -187,7 +187,7 @@ android {
     productFlavors {
         create("full") {
             dimension = "distribution"
-            applicationId = "com.cinemaos.app"
+            applicationId = "com.bnkhub.tv"
             buildConfigField("boolean", "FEATURE_PLUGINS_ENABLED", "true")
             buildConfigField("boolean", "FEATURE_IN_APP_UPDATES_ENABLED", "true")
             buildConfigField("boolean", "FEATURE_IN_APP_TRAILERS_ENABLED", "true")

@@ -1,0 +1,137 @@
+name: Build BNKHUB APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: "Publish APKs to GitHub Releases"
+        required: false
+        type: boolean
+        default: true
+      use_debug_signing:
+        description: "Use debug signing key (only for initial testing if no release keystore is configured)"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-bnkhub-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Prepare local properties
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          NUVIO_SUPABASE_URL: ${{ secrets.NUVIO_SUPABASE_URL }}
+          NUVIO_SUPABASE_ANON_KEY: ${{ secrets.NUVIO_SUPABASE_ANON_KEY }}
+          NUVIO_SUPABASE_FALLBACK_URL: ${{ secrets.NUVIO_SUPABASE_FALLBACK_URL }}
+          TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
+          SIMKL_CLIENT_ID: ${{ secrets.SIMKL_CLIENT_ID }}
+          MDBLIST_CLIENT_ID: ${{ secrets.MDBLIST_CLIENT_ID }}
+          INTRODB_API_URL: ${{ secrets.INTRODB_API_URL }}
+        run: |
+          : > local.properties
+          : > local.dev.properties
+          for f in local.properties local.dev.properties; do
+            for name in TMDB_API_KEY NUVIO_SUPABASE_URL NUVIO_SUPABASE_ANON_KEY NUVIO_SUPABASE_FALLBACK_URL TRAKT_CLIENT_ID SIMKL_CLIENT_ID MDBLIST_CLIENT_ID INTRODB_API_URL; do
+              value="${!name}"
+              if [ -n "$value" ]; then
+                echo "$name=$value" >> "$f"
+              fi
+            done
+          done
+          if [ -z "$TMDB_API_KEY" ]; then
+            echo "::warning::TMDB_API_KEY secret is not set. Add it under Settings -> Secrets and variables -> Actions."
+          fi
+
+      - name: Prepare signing config
+        env:
+          KEYSTORE_BASE64: ${{ secrets.BNKHUB_RELEASE_KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.BNKHUB_RELEASE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.BNKHUB_RELEASE_KEY_PASSWORD }}
+          STORE_PASSWORD: ${{ secrets.BNKHUB_RELEASE_STORE_PASSWORD }}
+          USE_DEBUG_INPUT: ${{ inputs.use_debug_signing }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEY_ALIAS" ] && [ -n "$STORE_PASSWORD" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/bnkhub-release.jks"
+            {
+              echo "NUVIO_RELEASE_STORE_FILE=$RUNNER_TEMP/bnkhub-release.jks"
+              echo "NUVIO_RELEASE_KEY_ALIAS=$KEY_ALIAS"
+              echo "NUVIO_RELEASE_KEY_PASSWORD=${KEY_PASSWORD:-$STORE_PASSWORD}"
+              echo "NUVIO_RELEASE_STORE_PASSWORD=$STORE_PASSWORD"
+            } >> "$GITHUB_ENV"
+            echo "Using BNKHUB release signing keystore."
+          elif [ "$USE_DEBUG_INPUT" = "true" ]; then
+            echo "CI_USE_DEBUG_SIGNING=true" >> "$GITHUB_ENV"
+            echo "::warning::Using debug signing key for testing. Set BNKHUB_RELEASE_* secrets for production releases."
+          else
+            echo "Missing BNKHUB_RELEASE_* signing secrets. Either configure them or re-run with use_debug_signing=true for testing." >&2
+            exit 1
+          fi
+
+      - name: Compute version
+        run: |
+          echo "VERSION_CODE=$((2000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+          echo "VERSION_NAME=1.1.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+
+      - name: Build fullRelease APK (com.bnkhub.tv)
+        run: ./gradlew :app:assembleFullRelease -PappVersionCode=$VERSION_CODE -PappVersionName=$VERSION_NAME --max-workers=2 --stacktrace
+
+      - name: Rename APKs
+        run: |
+          cd app/build/outputs/apk/full/release
+          for abi in universal arm64-v8a armeabi-v7a; do
+            if [ -f "app-full-${abi}-release.apk" ]; then
+              mv "app-full-${abi}-release.apk" "BNKHUB-TV-${VERSION_NAME}-${abi}.apk"
+            fi
+          done
+          if [ -f "BNKHUB-TV-${VERSION_NAME}-universal.apk" ]; then
+            cp "BNKHUB-TV-${VERSION_NAME}-universal.apk" BNKHUB-TV-Universal.apk
+          fi
+          ls -lh BNKHUB-TV-*.apk
+
+      - name: Upload APK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: bnkhub-tv-release
+          path: app/build/outputs/apk/full/release/BNKHUB-TV-*.apk
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: ${{ inputs.publish_release }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          PREV_TAG=$(git tag --list 'bnkhub-v*' --sort=-v:refname | head -n 1)
+          if [ -n "$PREV_TAG" ]; then RANGE="$PREV_TAG..HEAD"; else RANGE="-n 8"; fi
+          NOTES=$(git log $RANGE --no-merges --pretty='- %s' | head -n 8)
+          [ -z "$NOTES" ] && NOTES="- BNKHUB custom build"
+          printf '%s\n' "$NOTES" > "$RUNNER_TEMP/release-notes.md"
+          cd app/build/outputs/apk/full/release
+          gh release create "bnkhub-v${VERSION_NAME}" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "BNKHUB TV ${VERSION_NAME}" \
+            --notes-file "$RUNNER_TEMP/release-notes.md" \
+            --latest \
+            BNKHUB-TV-*.apk

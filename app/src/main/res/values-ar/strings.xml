@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">CinemaOS</string>
+    <string name="app_name">BNKHUB</string>
     <string name="tv_channel_continue_watching">متابعة المشاهدة</string>
     <string name="type_movies">أفلام</string>
     <string name="type_movie">فيلم</string>
@@ -341,6 +341,7 @@
     <string name="theme_color_amber">الكهرماني</string>
     <string name="theme_color_rose">الوردي</string>
     <string name="theme_color_white">الأبيض</string>
+    <string name="theme_color_bnkhub">توهج BNKHUB</string>
     <string name="theme_color_custom">مخصص</string>
     <string name="custom_theme_title">التدرج المخصص</string>
     <string name="custom_theme_subtitle">اختر ثلاثة ألوان للسمة، ثم اضغط على أي لون لتعديله.</string>

@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">CinemaOS</string>
+    <string name="app_name">BNKHUB</string>
     <string name="tv_channel_continue_watching">Continue Watching</string>
     <string name="type_movie">Movie</string>
     <string name="type_movies">Movies</string>
@@ -349,6 +349,7 @@
     <string name="theme_color_rose">Rose</string>
     <string name="theme_color_white">White</string>
     <string name="theme_color_light">Light</string>
+    <string name="theme_color_bnkhub">BNKHUB Glow</string>
     <string name="theme_color_custom">Custom</string>
     <string name="custom_theme_title">Your custom gradient</string>
     <string name="custom_theme_subtitle">Choose three colors for your theme. Select a color to edit it.</string>

@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">CinemaOS</string>
+    <string name="app_name">BNKHUB</string>
     <string name="type_movie">Фильм</string>
     <string name="type_series">Сериал</string>
     <string name="type_unknown">Неизвестно</string>
