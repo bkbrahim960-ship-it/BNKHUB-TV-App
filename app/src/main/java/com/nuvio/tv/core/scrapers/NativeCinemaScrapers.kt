@@ -8,6 +8,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -108,14 +110,24 @@ class NativeCinemaScrapers @Inject constructor(private val http: CinemaHttp) {
             val pending = java.util.concurrent.atomic.AtomicInteger(priorityScrapers.size)
             val priorityDone = kotlinx.coroutines.CompletableDeferred<Unit>()
             if (priorityScrapers.isEmpty()) priorityDone.complete(Unit)
+            val firstRoundLeft = java.util.concurrent.atomic.AtomicInteger(regular.size)
+            val firstRoundDone = kotlinx.coroutines.CompletableDeferred<Unit>()
+            val secondAsks = Semaphore(SECOND_ASKS_AT_ONCE)
             regular.mapIndexed { index, scraper ->
                 launch {
                     if (index > 0) delay(index * 30L)
                     val isPriority = scraper.id.isPriorityTier()
-                    val results = try {
+                    val firstResults = try {
                         run(scraper)
                     } finally {
                         if (isPriority && pending.decrementAndGet() <= 0) priorityDone.complete(Unit)
+                        if (firstRoundLeft.decrementAndGet() <= 0) firstRoundDone.complete(Unit)
+                    }
+                    // Slow sites run out of time while every source is asked at once, and others turn requests away:
+                    // one that found nothing is asked once more after that, a few at a time.
+                    val results = firstResults.ifEmpty {
+                        withTimeoutOrNull(FIRST_ROUND_WAIT_MS) { firstRoundDone.await() }
+                        withTimeoutOrNull(SECOND_ASK_LIMIT_MS) { secondAsks.withPermit { run(scraper) } } ?: emptyList()
                     }
                     if (results.isEmpty()) return@launch
                     foundAny.set(true)
@@ -141,6 +153,9 @@ class NativeCinemaScrapers @Inject constructor(private val http: CinemaHttp) {
         val ANIME_NATIVE_IDS = setOf("cinemaos-animesalt", "cinemaos-anizone")
         const val TORRENTIO_ID = "cinemaos-torrentio"
         const val PRIORITY_WAIT_MS = 7_000L
+        const val FIRST_ROUND_WAIT_MS = 10_000L
+        const val SECOND_ASK_LIMIT_MS = 12_000L
+        const val SECOND_ASKS_AT_ONCE = 4
         const val ANIME_CHECK_WAIT_MS = 1_500L
     }
 }

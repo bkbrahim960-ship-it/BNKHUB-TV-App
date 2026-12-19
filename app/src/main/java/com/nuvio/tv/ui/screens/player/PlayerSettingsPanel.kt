@@ -16,6 +16,7 @@ import com.nuvio.tv.ui.screens.settings.PlaybackSettingsContent
 internal fun PlayerSettingsPanel(
     currentSpeed: Float,
     onSpeedSelected: (Float) -> Unit,
+    onSleepTimerSelected: (Int) -> Unit,
     onDismiss: () -> Unit,
     brightness: Float = 1f,
     uiState: PlayerUiState,
@@ -38,6 +39,15 @@ internal fun PlayerSettingsPanel(
                 if (!uiState.isLive) speeds.forEach { speed ->
                     Button(onClick = { onSpeedSelected(speed) }) {
                         Text(if (speed == currentSpeed) "✓ ${speed}×" else "${speed}×")
+                    }
+                }
+            }
+            // The video pauses when the time is up.
+            if (!uiState.isLive) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                listOf(0, 15, 30, 45, 60, 90).forEach { minutes ->
+                    val label = if (minutes == 0) "Sleep timer off" else "$minutes min"
+                    Button(onClick = { onSleepTimerSelected(minutes) }) {
+                        Text(if (minutes == uiState.sleepTimerMinutes) "✓ $label" else label)
                     }
                 }
             }

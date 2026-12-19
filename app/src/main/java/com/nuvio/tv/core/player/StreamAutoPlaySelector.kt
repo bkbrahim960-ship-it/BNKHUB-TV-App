@@ -341,13 +341,29 @@ fun animeProviderRank(addonName: String): Int = when {
     else -> 0
 }
 
-/** Movie/TV provider priority: Movy > HdHub > Wing > MovieBox. */
+/** Movie/TV provider priority: Movy > HdHub > Wing > MovieBox > 4Movies > LMScript > MoveNerds > Hindmoviez > 4KHDHub > VegaMovies > HDhub4u > Movies4u > MoviesDrive > VidRock > Punkflix > PurStream > NetMovie > 111477 > DesiFlix. */
 fun autoPlayProviderRank(addonName: String): Int = when {
-    addonName.contains("Movy", true) -> 4
-    addonName.contains("HDhub4u", true) || addonName.contains("4KHDHub", true) -> 0
-    addonName.contains("HdHub", true) -> 3
-    addonName.contains("Wing", true) -> 2
-    addonName.contains("MovieBox", true) -> 1
+    addonName.contains("Movy", true) -> 25
+    addonName.contains("4KHDHub", true) -> 16
+    addonName.contains("HDhub4u", true) -> 14
+    addonName.contains("HdHub", true) -> 24
+    addonName.contains("Wing", true) -> 23
+    addonName.contains("MovieBox", true) -> 22
+    // Quick HLS sources that played every link in the 2026-12-19 check (MoveNerds: two of three).
+    addonName.contains("4Movies", true) -> 21
+    addonName.contains("LMScript", true) -> 20
+    addonName.contains("MoveNerds", true) -> 19
+    addonName.contains("Hindmoviez", true) -> 17
+    addonName.contains("VegaMovies", true) -> 15
+    addonName.contains("Movies4u", true) -> 13
+    addonName.contains("MoviesDrive", true) -> 12
+    addonName.contains("VidRock", true) -> 11
+    addonName.contains("Punkflix", true) -> 10
+    addonName.contains("PurStream", true) -> 9
+    addonName.contains("NetMovie", true) -> 8
+    // Limits how many files a client may open (HTTP 429) / refused its files (HTTP 403).
+    addonName.contains("111477", true) -> 7
+    addonName.contains("DesiFlix", true) -> 6
     // Torrents (P2P / debrid) only when nothing direct is left.
     addonName.contains("Torrentio", true) -> -1
     else -> 0

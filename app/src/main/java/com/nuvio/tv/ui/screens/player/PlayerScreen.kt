@@ -2252,6 +2252,7 @@ fun PlayerScreen(
                 currentFilename = viewModel.playerStreamFilename(),
                 currentSpeed = uiState.playbackSpeed,
                 onSpeedSelected = { viewModel.onEvent(PlayerEvent.OnSetPlaybackSpeed(it)) },
+                onSleepTimerSelected = { viewModel.onEvent(PlayerEvent.OnSetSleepTimer(it)) },
                 onDismiss = { viewModel.onEvent(PlayerEvent.OnDismissTransientOverlay) },
                 brightness = uiState.playerControlsBrightness
             )

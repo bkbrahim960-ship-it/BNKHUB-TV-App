@@ -1797,6 +1797,15 @@ fun PlayerRuntimeController.onEvent(
                 )
             }
         }
+        is PlayerEvent.OnSetSleepTimer -> {
+            sleepTimerJob?.cancel()
+            sleepTimerJob = if (event.minutes <= 0) null else scope.launch {
+                delay(event.minutes * 60_000L)
+                _uiState.update { it.copy(sleepTimerMinutes = 0) }
+                onEvent(PlayerEvent.OnSetPlaybackPaused(true), showPlaybackControls = false)
+            }
+            _uiState.update { it.copy(sleepTimerMinutes = event.minutes.coerceAtLeast(0), showSpeedDialog = false) }
+        }
         is PlayerEvent.OnSetPlaybackSpeed -> {
             if (partyBlocksControl()) return
             partyRateNudge = null

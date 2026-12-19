@@ -78,6 +78,7 @@ jobs:
         run: |
           ./gradlew :app:testFullDebugUnitTest \
             --tests '*DirectDownloadPolicyTest' \
+            --tests '*AutoPlayProviderRankTest' \
             --tests '*TraktAuthServiceTest' \
             --tests '*AdaptiveStreamDownloadsTest' \
             --tests '*SettingsCatalogTest' \
