@@ -62,7 +62,7 @@ class LibraryRepositoryImpl @Inject constructor(
     private val trackingProviders: TrackingLibraryProviderRegistry,
     private val profileManager: ProfileManager,
     private val addonEventDispatcher: AddonEventDispatcher,
-    private val cinemaOsSync: com.nuvio.tv.core.cinemaos.account.CinemaOsSyncService? = null
+    private val cinemaOsSync: com.nuvio.tv.core.bnkhub.account.BnkhubSyncService? = null
 ) : LibraryRepository {
 
     private val syncScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)

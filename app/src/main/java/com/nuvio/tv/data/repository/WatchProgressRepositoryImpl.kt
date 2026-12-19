@@ -144,7 +144,7 @@ class WatchProgressRepositoryImpl @Inject constructor(
     private val mutationStore: WatchStateMutationStore,
     private val serverWatched: ServerWatched,
     private val addonEventDispatcher: AddonEventDispatcher,
-    private val cinemaOsSync: com.nuvio.tv.core.cinemaos.account.CinemaOsSyncService? = null
+    private val cinemaOsSync: com.nuvio.tv.core.bnkhub.account.BnkhubSyncService? = null
 ) : WatchProgressRepository {
     companion object {
         private const val TAG = "WatchProgressRepo"

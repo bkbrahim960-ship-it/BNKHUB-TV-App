@@ -156,7 +156,7 @@ private sealed interface ExperienceModeLoadState {
 @Composable
 private fun settingsSectionSpec(category: SettingsCategory): SettingsSectionSpec = when (category) {
     SettingsCategory.ACCOUNT -> SettingsSectionSpec(category, stringResource(R.string.settings_account), Icons.Default.Person, destination = SettingsSectionDestination.Inline)
-    SettingsCategory.CINEMAOS_ACCOUNT -> SettingsSectionSpec(category, "CinemaOS Account", Icons.Default.Person, destination = SettingsSectionDestination.Inline)
+    SettingsCategory.CINEMAOS_ACCOUNT -> SettingsSectionSpec(category, stringResource(R.string.bnkhub_account_title), Icons.Default.Person, destination = SettingsSectionDestination.Inline)
     SettingsCategory.PROFILES -> SettingsSectionSpec(category, stringResource(R.string.settings_profiles), Icons.Default.People, destination = SettingsSectionDestination.Inline)
     SettingsCategory.WATCH_PARTY -> SettingsSectionSpec(category, stringResource(R.string.party_title), Icons.Rounded.Groups, destination = SettingsSectionDestination.Inline)
     SettingsCategory.APPEARANCE -> SettingsSectionSpec(category, stringResource(R.string.appearance_title), Icons.Default.Palette, destination = SettingsSectionDestination.Inline)
@@ -942,13 +942,12 @@ private fun SettingsDetailPane(
                 null
             }
         )
-        SettingsCategory.CINEMAOS_ACCOUNT -> CinemaOsAccountSettingsContent(
+        SettingsCategory.CINEMAOS_ACCOUNT -> BnkhubAccountSettingsContent(
             initialFocusRequester = if (allowDetailAutofocus) {
                 contentFocusRequesters[SettingsCategory.CINEMAOS_ACCOUNT]
             } else {
                 null
-            },
-            onNavigateToManageProfiles = onNavigateToManageProfiles
+            }
         )
         SettingsCategory.ACCOUNT -> AccountSettingsInline(
             onNavigateToAuthQrSignIn = onNavigateToAuthQrSignIn,

@@ -293,7 +293,7 @@ open class MainActivity : ComponentActivity() {
     lateinit var memberAccessRepository: MemberAccessRepository
 
     @Inject
-    lateinit var cinemaOsSyncService: com.nuvio.tv.core.cinemaos.account.CinemaOsSyncService
+    lateinit var bnkhubSyncService: com.nuvio.tv.core.bnkhub.account.BnkhubSyncService
 
     @Inject
     lateinit var profileLockStateDataStore: com.nuvio.tv.data.local.ProfileLockStateDataStore
@@ -1454,7 +1454,7 @@ open class MainActivity : ComponentActivity() {
         ambientIdleController.dismiss()
         if (::jankStats.isInitialized) jankStats.isTrackingEnabled = true
         memberAccessRepository.refreshIfStale()
-        cinemaOsSyncService.onAppResumed()
+        bnkhubSyncService.onAppResumed()
         lifecycleScope.launch {
             deviceSessionRegistration.requestForegroundRegistration()
             startupSyncService.requestForegroundSync()
