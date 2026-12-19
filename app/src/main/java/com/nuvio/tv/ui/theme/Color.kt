@@ -280,9 +280,20 @@ object NuvioColors {
         @ReadOnlyComposable
         get() = NuvioTheme.colors.SurfaceVariant
 
-    val Primary = palette.secondary
-    val PrimaryVariant = palette.secondaryVariant
-    val OnPrimary = palette.onSecondary
+    val Primary: Color
+        @Composable
+        @ReadOnlyComposable
+        get() = NuvioTheme.colors.Primary
+
+    val PrimaryVariant: Color
+        @Composable
+        @ReadOnlyComposable
+        get() = NuvioTheme.colors.PrimaryVariant
+
+    val OnPrimary: Color
+        @Composable
+        @ReadOnlyComposable
+        get() = NuvioTheme.colors.OnPrimary
     val TextPrimary = NuvioPrimitives.white
     val TextSecondary = NuvioPrimitives.neutral400
     val TextTertiary = NuvioPrimitives.neutral600
