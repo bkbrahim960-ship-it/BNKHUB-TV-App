@@ -403,6 +403,24 @@ private fun PlaybackNavHost(
                             addonBaseUrl = addonBaseUrl
                         )
                     )
+                },
+                onPlayUserChannel = { playlist, channel ->
+                    // The user's own channel: played live ("channel" type), never saved to watch progress.
+                    val id = com.nuvio.tv.data.sports.USER_IPTV_ID_PREFIX + playlist.id + "_" +
+                        channel.url.hashCode().toUInt().toString(16)
+                    navController.navigate(
+                        Screen.Player.createRoute(
+                            streamUrl = channel.url,
+                            title = channel.name,
+                            streamName = playlist.name,
+                            headers = channel.headers.takeIf { it.isNotEmpty() },
+                            contentId = id,
+                            contentType = "channel",
+                            contentName = channel.name,
+                            logo = channel.logo,
+                            videoId = id
+                        )
+                    )
                 }
             )
         }

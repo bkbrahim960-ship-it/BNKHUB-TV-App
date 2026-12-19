@@ -1,6 +1,5 @@
 package com.nuvio.tv.ui.screens.music
 
-import android.view.KeyEvent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -22,18 +21,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -46,14 +40,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusDirection
-import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -78,6 +67,7 @@ import com.nuvio.tv.data.music.MusicPlayerSurface
 import com.nuvio.tv.data.music.MusicShelf
 import com.nuvio.tv.data.music.MusicStatus
 import com.nuvio.tv.data.music.formatMusicDuration
+import com.nuvio.tv.ui.screens.collection.NuvioTextField
 import com.nuvio.tv.ui.theme.NuvioTheme
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -110,8 +100,6 @@ fun MusicScreen() {
     val openPage = pages.lastOrNull()
     var pageData by remember { mutableStateOf<Load<MusicPage>>(Load.Loading) }
     var pageReload by remember { mutableIntStateOf(0) }
-    val focusManager = LocalFocusManager.current
-    val keyboard = LocalSoftwareKeyboardController.current
 
     BackHandler(enabled = pages.isNotEmpty()) { pages.removeAt(pages.lastIndex) }
 
@@ -162,33 +150,11 @@ fun MusicScreen() {
                     fontWeight = FontWeight.Bold,
                 )
                 Spacer(Modifier.height(12.dp))
-                OutlinedTextField(
+                NuvioTextField(
                     value = query,
                     onValueChange = { query = it },
-                    modifier = Modifier.width(640.dp).onPreviewKeyEvent { event ->
-                        if (event.nativeKeyEvent.keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
-                            if (event.nativeKeyEvent.action == KeyEvent.ACTION_DOWN) {
-                                keyboard?.hide()
-                                focusManager.moveFocus(FocusDirection.Down)
-                            }
-                            true
-                        } else {
-                            false
-                        }
-                    },
-                    singleLine = true,
-                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = NuvioTheme.colors.TextSecondary) },
-                    placeholder = { androidx.compose.material3.Text(stringResource(R.string.music_search_hint)) },
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = {
-                        submitted = query.trim()
-                        keyboard?.hide()
-                    }),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = NuvioTheme.colors.TextPrimary,
-                        unfocusedTextColor = NuvioTheme.colors.TextPrimary,
-                        focusedBorderColor = NuvioTheme.colors.FocusRing,
-                    ),
+                    placeholder = stringResource(R.string.music_search_hint),
+                    modifier = Modifier.width(640.dp),
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(

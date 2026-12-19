@@ -29,4 +29,21 @@
     <string name="sports_score_tomorrow">Tomorrow</string>
     <string name="sports_score_no_stream">No stream for this game yet. Check Live Now closer to kick-off.</string>
     <string name="sports_live_tv_all_channels">All channels</string>
+    <string name="sports_live_tv_my_playlists">My playlists</string>
+    <string name="playlists_add_m3u">Add M3U link</string>
+    <string name="playlists_add_xtream">Add Xtream login</string>
+    <string name="playlists_remove">Remove this playlist</string>
+    <string name="playlists_all_groups">All groups</string>
+    <string name="playlists_empty_title">Add your own channels</string>
+    <string name="playlists_empty_body">Add an M3U playlist link, or the Xtream login your TV provider gave you. They stay on this TV.</string>
+    <string name="playlists_load_failed">Couldn\'t load this playlist. Check the link or login.</string>
+    <string name="playlists_no_channels">No channels here.</string>
+    <string name="playlists_now">Now: %1$s</string>
+    <string name="playlists_field_name">Name (optional)</string>
+    <string name="playlists_field_url">Playlist link (http or https)</string>
+    <string name="playlists_field_server">Server address</string>
+    <string name="playlists_field_username">Username</string>
+    <string name="playlists_field_password">Password</string>
+    <string name="playlists_save">Save</string>
+    <string name="playlists_cancel">Cancel</string>
 </resources>
