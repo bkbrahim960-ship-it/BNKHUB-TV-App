@@ -131,27 +131,25 @@ object ThemeColors {
         onSecondary = NuvioPrimitives.white,
         onSecondaryVariant = NuvioPrimitives.white,
         accentGradient = listOf(
-            Color(0xFF9E188B),
-            Color(0xFFD927BC),
-            Color(0xFFFF5CE1)
+            Color(0xFFB51F9E),
+            Color(0xFFD927BC)
         ),
-        focusRing = Color(0xFFFF5CE1),
+        focusRing = Color(0xFFE84DD0),
         focusRingGradient = listOf(
-            Color(0xFFB721FF),
             Color(0xFFD927BC),
-            Color(0xFFFF7CE7)
+            Color(0xFFFF6BE7)
         ),
-        focusBackground = Color(0xFF340B31),
-        background = Color(0xFF0A030B),
-        backgroundElevated = Color(0xFF150817),
-        backgroundCard = Color(0xFF1D0C20),
-        surface = Color(0xFF170919),
-        surfaceVariant = Color(0xFF27112B),
-        panel = Color(0xFF140716),
-        overlay = Color(0xD9070208),
-        field = Color(0xFF1E0D21),
-        menu = Color(0xFF180A1A),
-        modal = Color(0xFF150817)
+        focusBackground = Color(0xFF231326),
+        background = Color(0xFF08080C),
+        backgroundElevated = Color(0xFF101016),
+        backgroundCard = Color(0xFF16161D),
+        surface = Color(0xFF121218),
+        surfaceVariant = Color(0xFF1D1D26),
+        panel = Color(0xFF101015),
+        overlay = Color(0xD9060609),
+        field = Color(0xFF181820),
+        menu = Color(0xFF131319),
+        modal = Color(0xFF121218)
     )
 
     fun getColorPalette(

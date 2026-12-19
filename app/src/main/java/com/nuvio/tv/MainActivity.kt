@@ -2540,13 +2540,13 @@ private fun CollapsedSidebarPill(
     val borderBase = colors.Border
     val mediaColors = colors.media
     val pillBackgroundBrush = remember(blurEnabled, colors.Secondary, bgCard) {
-        val alpha = if (blurEnabled) 0.72f else 0.94f
+        val alpha = if (blurEnabled) 0.66f else 0.94f
         Brush.horizontalGradient(listOf(
-            Color(0xFF280A30).copy(alpha = alpha),
-            Color(0xFF15041A).copy(alpha = alpha)
+            Color(0xFF14141A).copy(alpha = alpha),
+            Color(0xFF0E0E13).copy(alpha = alpha)
         ))
     }
-    val pillBorderColor = colors.Secondary.copy(alpha = 0.45f)
+    val pillBorderColor = colors.Secondary.copy(alpha = 0.26f)
 
     Row(
         modifier = modifier

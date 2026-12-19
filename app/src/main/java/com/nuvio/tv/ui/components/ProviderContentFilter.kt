@@ -7,8 +7,8 @@ object ProviderContentFilter {
 
     /** Native Kotlin providers (NativeCinemaScrapers) in priority order; seeded as chips at search start. */
     val nativeMovieProviderNames = listOf(
-        "CinemaOS · Movy", "CinemaOS · HdHub", "CinemaOS · Wing", "CinemaOS · MovieBox",
-        "CinemaOS · HDhub4u", "CinemaOS · 4KHDHub", "CinemaOS · VegaMovies", "CinemaOS · Movies4u", "CinemaOS · Hindmoviez", "CinemaOS · MoviesDrive", "CinemaOS · VidRock", "CinemaOS · Punkflix", "CinemaOS · PurStream", "CinemaOS · 111477", "CinemaOS · MoveNerds", "CinemaOS · 4Movies", "CinemaOS · LMScript", "CinemaOS · NetMovie", "CinemaOS · DesiFlix", "CinemaOS · Torrentio"
+        "BNKHUB · Movy", "BNKHUB · HdHub", "BNKHUB · Wing", "BNKHUB · MovieBox",
+        "BNKHUB · HDhub4u", "BNKHUB · 4KHDHub", "BNKHUB · VegaMovies", "BNKHUB · Movies4u", "BNKHUB · Hindmoviez", "BNKHUB · MoviesDrive", "BNKHUB · VidRock", "BNKHUB · Punkflix", "BNKHUB · PurStream", "BNKHUB · 111477", "BNKHUB · MoveNerds", "BNKHUB · 4Movies", "BNKHUB · LMScript", "BNKHUB · NetMovie", "BNKHUB · DesiFlix", "BNKHUB · Torrentio"
     )
 
     fun isAnimeProvider(name: String): Boolean {
