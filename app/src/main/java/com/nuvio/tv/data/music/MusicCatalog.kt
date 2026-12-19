@@ -64,6 +64,36 @@ data class MusicPage(
     val shelves: List<MusicShelf> = emptyList(),
 )
 
+
+@Serializable
+data class MusicMood(
+    val title: String = "",
+    val browseId: String = "",
+    val params: String = "",
+    val color: String? = null,
+)
+
+@Serializable
+data class MusicMoodGroup(val title: String = "", val moods: List<MusicMood> = emptyList())
+
+@Serializable
+private data class ChipsResponse(val moods: List<MusicMood> = emptyList())
+
+@Serializable
+private data class MoodGroupsResponse(val groups: List<MusicMoodGroup> = emptyList())
+
+@Serializable
+data class LyricLine(val at: Long = 0, val text: String = "")
+
+@Serializable
+data class Lyrics(val lines: List<LyricLine> = emptyList(), val plain: String = "") {
+    val isSynced: Boolean get() = lines.isNotEmpty()
+    val isEmpty: Boolean get() = lines.isEmpty() && plain.isBlank()
+}
+
+@Serializable
+private data class SuggestResponse(val suggestions: List<String> = emptyList())
+
 @Serializable
 private data class ShelvesResponse(val shelves: List<MusicShelf> = emptyList())
 
@@ -113,6 +143,49 @@ object MusicCatalog {
     suspend fun upNext(videoId: String): List<MusicItem> {
         if (!YOUTUBE_VIDEO_ID.matches(videoId)) return emptyList()
         return fetch("$BASE_URL/next?id=$videoId") { json.decodeFromString<NextResponse>(it).items }
+    }
+
+    suspend fun homeMoods(): List<MusicMood> =
+        fetch("$BASE_URL/explore?view=chips") { json.decodeFromString<ChipsResponse>(it).moods }
+
+    suspend fun moodGroups(): List<MusicMoodGroup> =
+        fetch("$BASE_URL/explore?view=moods") { json.decodeFromString<MoodGroupsResponse>(it).groups }
+
+    suspend fun moodShelves(mood: MusicMood): List<MusicShelf> =
+        fetch("$BASE_URL/explore?view=mood&id=${encode(mood.browseId)}&params=${encode(mood.params)}") {
+            json.decodeFromString<ShelvesResponse>(it).shelves
+        }.filterUsable()
+
+    suspend fun charts(): List<MusicShelf> =
+        fetch("$BASE_URL/explore?view=charts") { json.decodeFromString<ShelvesResponse>(it).shelves }.filterUsable()
+
+    suspend fun newReleases(): List<MusicShelf> =
+        fetch("$BASE_URL/explore?view=new") { json.decodeFromString<ShelvesResponse>(it).shelves }.filterUsable()
+
+    suspend fun suggestions(input: String): List<String> {
+        val q = input.trim()
+        if (q.length < 2) return emptyList()
+        return try {
+            fetch("$BASE_URL/suggest?q=${encode(q)}") { json.decodeFromString<SuggestResponse>(it).suggestions }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Throwable) {
+            emptyList()
+        }
+    }
+
+    suspend fun lyrics(title: String, artist: String, durationSeconds: Int?): Lyrics {
+        if (title.isBlank() || artist.isBlank()) return Lyrics()
+        val dur = if (durationSeconds != null && durationSeconds > 0) "&duration=$durationSeconds" else ""
+        return try {
+            fetch("$BASE_URL/lyrics?title=${encode(title)}&artist=${encode(artist)}$dur") {
+                json.decodeFromString<Lyrics>(it)
+            }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Throwable) {
+            Lyrics()
+        }
     }
 
     private suspend fun <T> fetch(url: String, parse: (String) -> T): T = withContext(Dispatchers.IO) {

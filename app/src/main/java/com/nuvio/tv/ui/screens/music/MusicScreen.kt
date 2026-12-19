@@ -26,6 +26,9 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.RepeatOne
+import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.runtime.Composable
@@ -59,9 +62,11 @@ import coil3.compose.AsyncImage
 import com.nuvio.tv.R
 import com.nuvio.tv.data.music.MusicCatalog
 import com.nuvio.tv.data.music.MusicItem
+import com.nuvio.tv.data.music.MusicMood
 import com.nuvio.tv.data.music.MusicPage
 import com.nuvio.tv.data.music.MusicPlaybackState
 import com.nuvio.tv.data.music.MusicPlayer
+import com.nuvio.tv.data.music.MusicRepeat
 import com.nuvio.tv.data.music.MusicPlayerErrors
 import com.nuvio.tv.data.music.MusicPlayerSurface
 import com.nuvio.tv.data.music.MusicShelf
@@ -100,9 +105,21 @@ fun MusicScreen() {
     val openPage = pages.lastOrNull()
     var pageData by remember { mutableStateOf<Load<MusicPage>>(Load.Loading) }
     var pageReload by remember { mutableIntStateOf(0) }
+    var moodChips by remember { mutableStateOf<List<MusicMood>>(emptyList()) }
+    var selectedMood by remember { mutableStateOf<MusicMood?>(null) }
+    var moodShelves by remember { mutableStateOf<Load<List<MusicShelf>>>(Load.Loading) }
 
     BackHandler(enabled = pages.isNotEmpty()) { pages.removeAt(pages.lastIndex) }
+    BackHandler(enabled = pages.isEmpty() && selectedMood != null) { selectedMood = null }
 
+    LaunchedEffect(Unit) {
+        moodChips = runCatching { MusicCatalog.homeMoods() }.getOrDefault(emptyList())
+    }
+    LaunchedEffect(selectedMood) {
+        val mood = selectedMood ?: return@LaunchedEffect
+        moodShelves = Load.Loading
+        moodShelves = loadOrFail { MusicCatalog.moodShelves(mood) }
+    }
     LaunchedEffect(homeReload) {
         home = Load.Loading
         home = loadOrFail { MusicCatalog.home(forceRefresh = homeReload > 0) }
@@ -178,10 +195,29 @@ fun MusicScreen() {
                 }
             }
         }
+        val activeMood = selectedMood
+        if (openPage == null && submitted.isBlank() && activeMood == null && moodChips.isNotEmpty()) {
+            item(key = "mood-chips") { MoodChipsRow(moodChips, horizontal) { selectedMood = it } }
+        }
         when {
             openPage != null -> pageContent(openPage, pageData, horizontal, openItem) { pageReload++ }
             submitted.isNotBlank() -> shelvesContent(results, R.string.music_search_failed, horizontal, true, openItem) {
                 val q = submitted; submitted = ""; submitted = q
+            }
+            activeMood != null -> {
+                item(key = "mood-header") {
+                    Text(
+                        activeMood.title,
+                        style = NuvioTheme.textStyles.sectionTitle,
+                        color = NuvioTheme.colors.TextPrimary,
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = horizontal),
+                    )
+                }
+                shelvesContent(moodShelves, R.string.music_home_failed, horizontal, true, openItem) {
+                    val m = activeMood; selectedMood = null; selectedMood = m
+                }
             }
             else -> shelvesContent(home, R.string.music_home_failed, horizontal, false, openItem) { homeReload++ }
         }
@@ -234,6 +270,13 @@ private fun NowPlaying(playback: MusicPlaybackState, modifier: Modifier) {
             }
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                IconButton(onClick = { MusicPlayer.toggleShuffle() }) {
+                    Icon(
+                        Icons.Rounded.Shuffle,
+                        contentDescription = stringResource(R.string.music_shuffle),
+                        tint = if (playback.shuffle) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextSecondary,
+                    )
+                }
                 IconButton(onClick = MusicPlayer::previous) {
                     Icon(Icons.Rounded.SkipPrevious, contentDescription = stringResource(R.string.music_previous))
                 }
@@ -246,6 +289,13 @@ private fun NowPlaying(playback: MusicPlaybackState, modifier: Modifier) {
                 }
                 IconButton(onClick = MusicPlayer::next, enabled = playback.hasNext) {
                     Icon(Icons.Rounded.SkipNext, contentDescription = stringResource(R.string.music_next))
+                }
+                IconButton(onClick = { MusicPlayer.cycleRepeat() }) {
+                    Icon(
+                        if (playback.repeat == MusicRepeat.One) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
+                        contentDescription = stringResource(R.string.music_repeat),
+                        tint = if (playback.repeat != MusicRepeat.Off) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextSecondary,
+                    )
                 }
                 IconButton(onClick = MusicPlayer::stop) {
                     Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.music_stop))
@@ -348,6 +398,23 @@ private fun RetryBlock(text: String, horizontal: androidx.compose.ui.unit.Dp, on
         Text(text, color = NuvioTheme.colors.TextSecondary)
         Spacer(Modifier.height(8.dp))
         Button(onClick = onRetry) { Text(stringResource(R.string.music_retry)) }
+    }
+}
+
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun MoodChipsRow(
+    moods: List<MusicMood>,
+    horizontal: androidx.compose.ui.unit.Dp,
+    onPick: (MusicMood) -> Unit,
+) {
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = horizontal),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        items(moods, key = { it.browseId.ifBlank { it.title } }) { mood ->
+            Button(onClick = { onPick(mood) }) { Text(mood.title) }
+        }
     }
 }
 

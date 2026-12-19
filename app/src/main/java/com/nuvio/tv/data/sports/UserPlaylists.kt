@@ -25,6 +25,29 @@ import javax.inject.Singleton
 /** Id prefix of channels from the user's own playlists: played live, never recorded or synced. */
 const val USER_IPTV_ID_PREFIX = "user_iptv_"
 
+/** Id prefix of the built-in public channel catalogs (free, openly listed IPTV playlists). */
+const val BUILTIN_PLAYLIST_PREFIX = "builtin_"
+
+/**
+ * Curated free, publicly listed channel catalogs that ship with the app, shown as chips in the
+ * Live TV playlists view next to the user's own playlists. Each is a plain M3U list of free,
+ * legally listed channels (iptv-org and Free-TV); no logins, only a playlist's own declared
+ * headers are passed through. They cannot be removed. Sources verified reachable 2026-12-20.
+ */
+val BuiltInPlaylists: List<UserPlaylist> = listOf(
+    UserPlaylist("${BUILTIN_PLAYLIST_PREFIX}sports", "Sports", UserPlaylist.Kind.M3u, url = "https://iptv-org.github.io/iptv/categories/sports.m3u"),
+    UserPlaylist("${BUILTIN_PLAYLIST_PREFIX}news", "News", UserPlaylist.Kind.M3u, url = "https://iptv-org.github.io/iptv/categories/news.m3u"),
+    UserPlaylist("${BUILTIN_PLAYLIST_PREFIX}movies", "Movies", UserPlaylist.Kind.M3u, url = "https://iptv-org.github.io/iptv/categories/movies.m3u"),
+    UserPlaylist("${BUILTIN_PLAYLIST_PREFIX}entertainment", "Entertainment", UserPlaylist.Kind.M3u, url = "https://iptv-org.github.io/iptv/categories/entertainment.m3u"),
+    UserPlaylist("${BUILTIN_PLAYLIST_PREFIX}music", "Music", UserPlaylist.Kind.M3u, url = "https://iptv-org.github.io/iptv/categories/music.m3u"),
+    UserPlaylist("${BUILTIN_PLAYLIST_PREFIX}documentary", "Documentary", UserPlaylist.Kind.M3u, url = "https://iptv-org.github.io/iptv/categories/documentary.m3u"),
+    UserPlaylist("${BUILTIN_PLAYLIST_PREFIX}kids", "Kids", UserPlaylist.Kind.M3u, url = "https://iptv-org.github.io/iptv/categories/kids.m3u"),
+    UserPlaylist("${BUILTIN_PLAYLIST_PREFIX}global", "Global TV", UserPlaylist.Kind.M3u, url = "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8"),
+)
+
+/** True for a built-in public catalog (cannot be removed by the user). */
+val UserPlaylist.isBuiltIn: Boolean get() = id.startsWith(BUILTIN_PLAYLIST_PREFIX)
+
 /** A playlist the user added: an M3U link, or an Xtream Codes login they own. Kept on this device only. */
 @Serializable
 data class UserPlaylist(

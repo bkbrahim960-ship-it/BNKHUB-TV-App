@@ -15,6 +15,8 @@
     <string name="music_pause">Pause</string>
     <string name="music_next">Next song</string>
     <string name="music_previous">Previous song</string>
+    <string name="music_shuffle">Shuffle</string>
+    <string name="music_repeat">Repeat</string>
     <string name="music_stop">Stop music</string>
     <string name="music_show_player">Show player</string>
     <string name="music_paste_play">Play this YouTube link</string>

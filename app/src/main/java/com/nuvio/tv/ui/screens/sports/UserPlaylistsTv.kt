@@ -51,6 +51,7 @@ import com.nuvio.tv.R
 import com.nuvio.tv.data.sports.UserIptvChannel
 import com.nuvio.tv.data.sports.UserPlaylist
 import com.nuvio.tv.data.sports.UserPlaylistRepository
+import com.nuvio.tv.data.sports.isBuiltIn
 import com.nuvio.tv.ui.screens.collection.NuvioButton
 import com.nuvio.tv.ui.screens.collection.NuvioTextField
 import com.nuvio.tv.ui.screens.settings.SettingsTopBarTab
@@ -59,8 +60,11 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -83,7 +87,10 @@ data class UserPlaylistsUiState(
 class UserPlaylistsViewModel @Inject constructor(
     private val repository: UserPlaylistRepository,
 ) : ViewModel() {
+    // Built-in free catalogs first, then the user's own playlists.
     val playlists: StateFlow<List<UserPlaylist>> = repository.playlists
+        .map { com.nuvio.tv.data.sports.BuiltInPlaylists + it }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, com.nuvio.tv.data.sports.BuiltInPlaylists)
     private val _state = MutableStateFlow(UserPlaylistsUiState())
     val state: StateFlow<UserPlaylistsUiState> = _state.asStateFlow()
     private var loadJob: Job? = null
@@ -198,7 +205,7 @@ internal fun LazyListScope.userPlaylistsContent(
             item(key = "pl_add_xtream") {
                 NuvioButton(onClick = { onAdd(UserPlaylist.Kind.Xtream) }) { Text(stringResource(R.string.playlists_add_xtream)) }
             }
-            if (selected != null) {
+            if (selected != null && !selected.isBuiltIn) {
                 item(key = "pl_remove") {
                     NuvioButton(onClick = { onRemove(selected.id) }) { Text(stringResource(R.string.playlists_remove)) }
                 }
