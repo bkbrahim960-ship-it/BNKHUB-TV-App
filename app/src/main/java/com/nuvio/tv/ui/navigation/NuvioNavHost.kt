@@ -148,7 +148,7 @@ private fun PlaybackNavHost(
     fun isRootRoute(route: String): Boolean =
         route == Screen.Home.route || route == Screen.Search.route || route == Screen.Library.route ||
             route == Screen.Settings.route || route == Screen.Discover.route || route == Screen.Anime.route ||
-            route == Screen.Sports.route || route == Screen.Calendar.route || route == Screen.MyShowsCalendar.route
+            route == Screen.Sports.route || route == Screen.Music.route || route == Screen.Calendar.route || route == Screen.MyShowsCalendar.route
 
     fun isPlayerToStream(from: String, to: String): Boolean {
         return from.startsWith("player/") && to.startsWith("stream/")
@@ -389,6 +389,10 @@ private fun PlaybackNavHost(
             )
         }
 
+        rootComposable(Screen.Music.route, withTopInset = false) {
+            com.nuvio.tv.ui.screens.music.MusicScreen()
+        }
+
         rootComposable(Screen.Sports.route, withTopInset = false) {
             com.nuvio.tv.ui.screens.sports.SportsScreen(
                 onNavigateToDetail = { itemId, itemType, addonBaseUrl ->
@@ -397,6 +401,24 @@ private fun PlaybackNavHost(
                             itemId = itemId,
                             itemType = itemType,
                             addonBaseUrl = addonBaseUrl
+                        )
+                    )
+                },
+                onPlayUserChannel = { playlist, channel ->
+                    // The user's own channel: played live ("channel" type), never saved to watch progress.
+                    val id = com.nuvio.tv.data.sports.USER_IPTV_ID_PREFIX + playlist.id + "_" +
+                        channel.url.hashCode().toUInt().toString(16)
+                    navController.navigate(
+                        Screen.Player.createRoute(
+                            streamUrl = channel.url,
+                            title = channel.name,
+                            streamName = playlist.name,
+                            headers = channel.headers.takeIf { it.isNotEmpty() },
+                            contentId = id,
+                            contentType = "channel",
+                            contentName = channel.name,
+                            logo = channel.logo,
+                            videoId = id
                         )
                     )
                 }

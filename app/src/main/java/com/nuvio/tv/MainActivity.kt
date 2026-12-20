@@ -1,5 +1,6 @@
 package com.nuvio.tv
 
+import androidx.compose.material.icons.rounded.MusicNote
 import com.nuvio.tv.ui.util.isRtlLayout
 import android.content.Context
 import android.content.Intent
@@ -1137,6 +1138,7 @@ open class MainActivity : ComponentActivity() {
                             add(Screen.Home.route)
                             add(Screen.Anime.route)
                             add(Screen.Sports.route)
+                            add(Screen.Music.route)
                             add(Screen.Search.route)
                             add(Screen.Library.route)
                             if (showMyShowsCalendar) add(Screen.MyShowsCalendar.route)
@@ -1154,6 +1156,7 @@ open class MainActivity : ComponentActivity() {
                     val strNavDiscover = stringResource(R.string.nav_discover)
                     val strNavAnime = stringResource(R.string.nav_anime)
                     val strNavSports = stringResource(R.string.nav_sports)
+                    val strNavMusic = stringResource(R.string.music_title)
                     val strNavSearch = stringResource(R.string.nav_search)
                     val strNavLibrary = stringResource(R.string.nav_library)
                     val strNavMyShowsCalendar = stringResource(R.string.cinemaos_my_shows_calendar_shortcut)
@@ -1164,6 +1167,7 @@ open class MainActivity : ComponentActivity() {
                         strNavDiscover,
                         strNavAnime,
                         strNavSports,
+                        strNavMusic,
                         strNavSearch,
                         strNavLibrary,
                         strNavCalendar,
@@ -1203,6 +1207,13 @@ open class MainActivity : ComponentActivity() {
                                     route = Screen.Sports.route,
                                     label = strNavSports,
                                     icon = com.nuvio.tv.ui.components.LiveTvIcon
+                                )
+                            )
+                            add(
+                                DrawerItem(
+                                    route = Screen.Music.route,
+                                    label = strNavMusic,
+                                    icon = androidx.compose.material.icons.Icons.Rounded.MusicNote
                                 )
                             )
                             add(

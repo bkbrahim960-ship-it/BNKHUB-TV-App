@@ -149,6 +149,7 @@ sealed class Screen(val route: String) {
     data object Discover : Screen("discover")
     data object Anime : Screen("anime")
     data object Sports : Screen("sports")
+    data object Music : Screen("music")
     /** Release calendar for library / watchlist and Continue Watching titles (sidebar root). */
     data object Calendar : Screen("calendar")
     data object MyShowsCalendar : Screen("my-shows-calendar")
