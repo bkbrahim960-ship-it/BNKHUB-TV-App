@@ -180,7 +180,7 @@ android {
 
         // In-app updater (GitHub Releases)
         buildConfigField("String", "GITHUB_OWNER", "\"bkbrahim960-ship-it\"")
-        buildConfigField("String", "GITHUB_REPO", "\"CinemaOS-TV-App\"")
+        buildConfigField("String", "GITHUB_REPO", "\"bnkhyub\"")
     }
 
     flavorDimensions += "distribution"
