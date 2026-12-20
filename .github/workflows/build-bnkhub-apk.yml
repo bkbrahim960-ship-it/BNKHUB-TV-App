@@ -1,6 +1,8 @@
 name: Build BNKHUB APK
 
 on:
+  push:
+    branches: [ main ]
   workflow_dispatch:
     inputs:
       publish_release:
@@ -119,17 +121,17 @@ jobs:
           if-no-files-found: error
 
       - name: Publish GitHub Release
-        if: ${{ inputs.publish_release }}
+        if: ${{ github.event_name == 'push' || inputs.publish_release }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          PREV_TAG=$(git tag --list 'bnkhub-v*' --sort=-v:refname | head -n 1)
+          PREV_TAG=$(git tag --list 'v1.1.*' --sort=-v:refname | head -n 1)
           if [ -n "$PREV_TAG" ]; then RANGE="$PREV_TAG..HEAD"; else RANGE="-n 8"; fi
           NOTES=$(git log $RANGE --no-merges --pretty='- %s' | head -n 8)
           [ -z "$NOTES" ] && NOTES="- BNKHUB custom build"
           printf '%s\n' "$NOTES" > "$RUNNER_TEMP/release-notes.md"
           cd app/build/outputs/apk/full/release
-          gh release create "bnkhub-v${VERSION_NAME}" \
+          gh release create "v${VERSION_NAME}" \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "BNKHUB TV ${VERSION_NAME}" \
