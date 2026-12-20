@@ -1772,8 +1772,8 @@ private fun LegacySidebarScaffold(
                                 BrandWordmark(
                                     contentDescription = stringResource(R.string.app_name),
                                     modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(42.dp)
+                                        .align(Alignment.Start)
+                                        .offset(x = 16.dp)
                                 )
                             }
                         }
