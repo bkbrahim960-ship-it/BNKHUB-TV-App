@@ -1,24 +1,127 @@
 # Protections des personnalisations BNKHUB contre les écrasements lors du Sync Upstream
 # Ces fichiers garderont toujours la version locale (merge=ours) lors des fusions automatiques.
 
-# Icônes et branding
-app/src/main/res/drawable/tv_banner.png merge=ours
-app/src/main/res/drawable/ic_launcher.png merge=ours
-app/src/main/res/drawable/ic_launcher_foreground.xml merge=ours
-app/src/main/res/drawable/nuvio_text.png merge=ours
+# Fichier manifeste et build
+app/src/main/AndroidManifest.xml merge=ours
+app/build.gradle.kts merge=ours
 
-# Ressources visuelles et couleurs
+# Workflows CI/CD
+.github/workflows/build-bnkhub-apk.yml merge=ours
+.github/workflows/sync-upstream.yml merge=ours
+
+# Documentation
+README.md merge=ours
+
+# Code Java/Kotlin principal (tous les packages modifiés)
+app/src/main/java/com/nuvio/tv/MainActivity.kt merge=ours
+app/src/main/java/com/nuvio/tv/ModernSidebarBlurPanel.kt merge=ours
+app/src/main/java/com/nuvio/tv/NuvioApplication.kt merge=ours
+app/src/main/java/com/nuvio/tv/core/bnkhub/account/BnkhubAccountManager.kt merge=ours
+app/src/main/java/com/nuvio/tv/core/bnkhub/account/BnkhubAccountStore.kt merge=ours
+app/src/main/java/com/nuvio/tv/core/bnkhub/account/BnkhubSyncService.kt merge=ours
+app/src/main/java/com/nuvio/tv/data/music/MusicCatalog.kt merge=ours
+app/src/main/java/com/nuvio/tv/data/music/MusicEngine.kt merge=ours
+app/src/main/java/com/nuvio/tv/data/music/MusicPlayer.kt merge=ours
+app/src/main/java/com/nuvio/tv/data/repository/LibraryRepositoryImpl.kt merge=ours
+app/src/main/java/com/nuvio/tv/data/repository/WatchProgressRepositoryImpl.kt merge=ours
+app/src/main/java/com/nuvio/tv/data/sports/SportsScores.kt merge=ours
+app/src/main/java/com/nuvio/tv/data/sports/UserPlaylists.kt merge=ours
+app/src/main/java/com/nuvio/tv/domain/model/AppTheme.kt merge=ours
+app/src/main/java/com/nuvio/tv/domain/model/ThemeAccess.kt merge=ours
+app/src/main/java/com/nuvio/tv/ui/components/LoadingIndicator.kt merge=ours
+app/src/main/java/com/nuvio/tv/ui/components/ProviderContentFilter.kt merge=ours
+app/src/main/java/com/nuvio/tv/ui/components/StartupSplashScreen.kt merge=ours
+app/src/main/java/com/nuvio/tv/ui/navigation/NuvioNavHost.kt merge=ours
+app/src/main/java/com/nuvio/tv/ui/navigation/Screen.kt merge=ours
+app/src/main/java/com/nuvio/tv/ui/screens/collection/CollectionEditorControls.kt merge=ours
+app/src/main/java/com/nuvio/tv/ui/screens/home/HomeBecauseYouWatched.kt merge=ours
+app/src/main/java/com/nuvio/tv/ui/screens/home/HomeScreen.kt merge=ours
+app/src/main/java/com/nuvio/tv/ui/screens/music/MusicScreen.kt merge=ours
+app/src/main/java/com/nuvio/tv/ui/screens/player/PlayerScreen.kt merge=ours
+app/src/main/java/com/nuvio/tv/ui/screens/settings/BnkhubAccountSettings.kt merge=ours
+app/src/main/java/com/nuvio/tv/ui/screens/settings/DebridSettingsViewModel.kt merge=ours
+app/src/main/java/com/nuvio/tv/ui/screens/settings/SettingsScreen.kt merge=ours
+app/src/main/java/com/nuvio/tv/ui/screens/settings/ThemeSettingsScreen.kt merge=ours
+app/src/main/java/com/nuvio/tv/ui/screens/settings/ThemeSettingsViewModel.kt merge=ours
+app/src/main/java/com/nuvio/tv/ui/screens/sports/SportsScoresRow.kt merge=ours
+app/src/main/java/com/nuvio/tv/ui/screens/sports/SportsScreen.kt merge=ours
+app/src/main/java/com/nuvio/tv/ui/screens/sports/SportsViewModel.kt merge=ours
+app/src/main/java/com/nuvio/tv/ui/screens/sports/UserPlaylistsTv.kt merge=ours
+app/src/main/java/com/nuvio/tv/ui/theme/Color.kt merge=ours
+app/src/main/java/com/nuvio/tv/ui/theme/Theme.kt merge=ours
+app/src/main/java/com/nuvio/tv/ui/theme/ThemeColors.kt merge=ours
+
+# Icônes et bannières (toutes les résolutions)
+app/src/main/res/drawable-nodpi/app_logo_mark.png merge=ours
+app/src/main/res/drawable-nodpi/app_logo_wordmark.png merge=ours
+app/src/main/res/drawable-nodpi/tv_banner.png merge=ours
+app/src/main/res/drawable/ic_launcher.png merge=ours
+app/src/main/res/drawable/tv_banner.png merge=ours
+app/src/main/res/mipmap-hdpi/ic_launcher.png merge=ours
+app/src/main/res/mipmap-mdpi/ic_launcher.png merge=ours
+app/src/main/res/mipmap-xhdpi/banner.png merge=ours
+app/src/main/res/mipmap-xhdpi/ic_launcher.png merge=ours
+app/src/main/res/mipmap-xxhdpi/ic_launcher.png merge=ours
+app/src/main/res/mipmap-xxxhdpi/ic_launcher.png merge=ours
+
+# Ressources de valeurs (couleurs, thèmes, chaînes de caractères)
 app/src/main/res/values/colors.xml merge=ours
 app/src/main/res/values/themes.xml merge=ours
 app/src/main/res/values/dimens.xml merge=ours
 app/src/main/res/values/strings.xml merge=ours
+app/src/main/res/values/strings_cinemaos_music.xml merge=ours
+app/src/main/res/values/strings_cinemaos_sports.xml merge=ours
+app/src/main/res/values/strings_party.xml merge=ours
 
-# Fichier manifeste (nom, icône, label de l'application)
-app/src/main/AndroidManifest.xml merge=ours
-
-# Code principal modifié (logo à gauche, etc.)
-app/src/main/java/com/nuvio/tv/MainActivity.kt merge=ours
-
-# Styles et mise en page
-app/src/main/res/layout/activity_main.xml merge=ours
-app/src/main/res/drawable/tv_banner.xml merge=ours
+# Chaînes traduites (toutes les langues)
+app/src/main/res/values-ar/strings.xml merge=ours
+app/src/main/res/values-b+es+419/strings.xml merge=ours
+app/src/main/res/values-b+es+419/strings_party.xml merge=ours
+app/src/main/res/values-b+sr+Latn/strings.xml merge=ours
+app/src/main/res/values-bg/strings.xml merge=ours
+app/src/main/res/values-bn/strings.xml merge=ours
+app/src/main/res/values-bn/strings_party.xml merge=ours
+app/src/main/res/values-bs/strings.xml merge=ours
+app/src/main/res/values-cs/strings.xml merge=ours
+app/src/main/res/values-da/strings.xml merge=ours
+app/src/main/res/values-de/strings.xml merge=ours
+app/src/main/res/values-el/strings.xml merge=ours
+app/src/main/res/values-el/strings_party.xml merge=ours
+app/src/main/res/values-es/strings.xml merge=ours
+app/src/main/res/values-es/strings_party.xml merge=ours
+app/src/main/res/values-fr/strings.xml merge=ours
+app/src/main/res/values-fr/strings_party.xml merge=ours
+app/src/main/res/values-hi/strings.xml merge=ours
+app/src/main/res/values-hr/strings.xml merge=ours
+app/src/main/res/values-hu/strings.xml merge=ours
+app/src/main/res/values-hu/strings_party.xml merge=ours
+app/src/main/res/values-in/strings.xml merge=ours
+app/src/main/res/values-it/strings.xml merge=ours
+app/src/main/res/values-it/strings_party.xml merge=ours
+app/src/main/res/values-iw/strings.xml merge=ours
+app/src/main/res/values-iw/strings_party.xml merge=ours
+app/src/main/res/values-ja/strings.xml merge=ours
+app/src/main/res/values-lt/strings.xml merge=ours
+app/src/main/res/values-lt/strings_party.xml merge=ours
+app/src/main/res/values-nl/strings.xml merge=ours
+app/src/main/res/values-no/strings.xml merge=ours
+app/src/main/res/values-pl/strings.xml merge=ours
+app/src/main/res/values-pl/strings_party.xml merge=ours
+app/src/main/res/values-pt-rBR/strings.xml merge=ours
+app/src/main/res/values-pt-rBR/strings_party.xml merge=ours
+app/src/main/res/values-pt-rPT/strings.xml merge=ours
+app/src/main/res/values-ro/strings.xml merge=ours
+app/src/main/res/values-ru/strings.xml merge=ours
+app/src/main/res/values-sk/strings.xml merge=ours
+app/src/main/res/values-sk/strings_party.xml merge=ours
+app/src/main/res/values-sl/strings.xml merge=ours
+app/src/main/res/values-sq/strings.xml merge=ours
+app/src/main/res/values-sv/strings.xml merge=ours
+app/src/main/res/values-ta/strings.xml merge=ours
+app/src/main/res/values-tr/strings.xml merge=ours
+app/src/main/res/values-tr/strings_party.xml merge=ours
+app/src/main/res/values-uk/strings.xml merge=ours
+app/src/main/res/values-vi/strings.xml merge=ours
+app/src/main/res/values-vi/strings_party.xml merge=ours
+app/src/main/res/values-zh-rCN/strings.xml merge=ours
+app/src/main/res/values-zh-rTW/strings.xml merge=ours
