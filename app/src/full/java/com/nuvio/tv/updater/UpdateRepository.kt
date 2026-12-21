@@ -2,8 +2,8 @@ package com.nuvio.tv.updater
 
 import android.content.Context
 import com.nuvio.tv.BuildConfig
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import dagger.hilt.android.qualifiers.ApplicationContext
+import com.nuvio.tv.data.remote.api.GitHubReleaseApi
 import com.nuvio.tv.updater.model.AppUpdate
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -19,8 +19,8 @@ class UpdateRepository @Inject constructor(
     // Which APK this install came from (an ABI name, or null for the universal APK); read once.
     private val installedAbi: String? by lazy { AbiSelector.installedApkAbi(context) }
 
-    suspend fun getLatestUpdate(channel: UpdateChannel): Result<AppUpdate> = withContext(Dispatchers.IO) {
-        runCatching {
+    suspend fun getLatestUpdate(channel: UpdateChannel): Result<AppUpdate> {
+        return runCatching {
             val owner = BuildConfig.GITHUB_OWNER
             val repo = BuildConfig.GITHUB_REPO
 

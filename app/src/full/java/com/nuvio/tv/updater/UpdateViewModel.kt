@@ -112,7 +112,9 @@ class UpdateViewModel @Inject constructor(
             }
 
             val dismissedTag = updatePreferences.ignoredTag.first()
-            val result = updateRepository.getLatestUpdate(channel)
+            val result = withContext(Dispatchers.IO) {
+                updateRepository.getLatestUpdate(channel)
+            }
             updatePreferences.setLastCheckAtMs(System.currentTimeMillis())
 
             result
