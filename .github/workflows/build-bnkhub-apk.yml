@@ -103,12 +103,9 @@ jobs:
       - name: Rename APKs
         run: |
           cd app/build/outputs/apk/full/release
-          for abi in universal arm64-v8a armeabi-v7a; do
-            if [ -f "app-full-${abi}-release.apk" ]; then
-              mv "app-full-${abi}-release.apk" "BNKHUB-TV-${VERSION_NAME}-${abi}.apk"
-            fi
-          done
-          if [ -f "BNKHUB-TV-${VERSION_NAME}-universal.apk" ]; then
+          # Publish the universal APK only; the per-ABI splits are left unpackaged.
+          if [ -f "app-full-universal-release.apk" ]; then
+            mv "app-full-universal-release.apk" "BNKHUB-TV-${VERSION_NAME}-universal.apk"
             cp "BNKHUB-TV-${VERSION_NAME}-universal.apk" BNKHUB-TV-Universal.apk
           fi
           ls -lh BNKHUB-TV-*.apk
