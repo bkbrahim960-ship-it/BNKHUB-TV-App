@@ -1,0 +1,24 @@
+# Protections des personnalisations BNKHUB contre les écrasements lors du Sync Upstream
+# Ces fichiers garderont toujours la version locale (merge=ours) lors des fusions automatiques.
+
+# Icônes et branding
+app/src/main/res/drawable/tv_banner.png merge=ours
+app/src/main/res/drawable/ic_launcher.png merge=ours
+app/src/main/res/drawable/ic_launcher_foreground.xml merge=ours
+app/src/main/res/drawable/nuvio_text.png merge=ours
+
+# Ressources visuelles et couleurs
+app/src/main/res/values/colors.xml merge=ours
+app/src/main/res/values/themes.xml merge=ours
+app/src/main/res/values/dimens.xml merge=ours
+app/src/main/res/values/strings.xml merge=ours
+
+# Fichier manifeste (nom, icône, label de l'application)
+app/src/main/AndroidManifest.xml merge=ours
+
+# Code principal modifié (logo à gauche, etc.)
+app/src/main/java/com/nuvio/tv/MainActivity.kt merge=ours
+
+# Styles et mise en page
+app/src/main/res/layout/activity_main.xml merge=ours
+app/src/main/res/drawable/tv_banner.xml merge=ours
