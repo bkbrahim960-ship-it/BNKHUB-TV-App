@@ -2,14 +2,15 @@ package com.nuvio.tv.updater
 
 import android.content.Context
 import com.nuvio.tv.BuildConfig
+import com.nuvio.tv.R
 import com.nuvio.tv.updater.model.AppUpdate
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 
 /**
  * Keeps the downloaded update APK in app storage and remembers which release it belongs to, so a download made in the
@@ -24,7 +25,8 @@ class UpdateDownloadStore @Inject constructor(
     // Files storage instead of cache, which the system may clear before the update is installed.
     private val updatesDir: File get() = File(context.filesDir, "updates")
 
-    // The banner and the background job can ask for the same download; the second one waits and reuses the file.
+    // Only one APK download may run at a time. Callers must never wait on it: a slow fetch already in flight would
+    // leave the update card frozen at 0%, so a second caller is told instead of queueing behind it.
     private val downloadMutex = Mutex()
 
     fun destinationFor(update: AppUpdate): File {
@@ -52,14 +54,23 @@ class UpdateDownloadStore @Inject constructor(
     suspend fun download(
         update: AppUpdate,
         onProgress: (downloadedBytes: Long, totalBytes: Long?) -> Unit = { _, _ -> }
-    ): Result<File> = downloadMutex.withLock {
-        downloadedFileFor(update)?.let { return@withLock Result.success(it) }
-        val destination = destinationFor(update)
-        apkDownloader.download(update.assetUrl, destination, onProgress)
-            .onSuccess { file ->
-                updatesDir.listFiles()?.filter { it != file }?.forEach { it.delete() }
-                updatePreferences.setDownloadedUpdate(update.tag, file.absolutePath)
-            }
+    ): Result<File> {
+        // Waiting here for a download the background job had already started is what left the in-app progress stuck
+        // on "Downloading 0%"; reporting it right away keeps the update card responsive.
+        if (!downloadMutex.tryLock()) {
+            return Result.failure(IOException(context.getString(R.string.update_error_download_failed)))
+        }
+        return try {
+            downloadedFileFor(update)?.let { return Result.success(it) }
+            val destination = destinationFor(update)
+            apkDownloader.download(update.assetUrl, destination, onProgress)
+                .onSuccess { file ->
+                    updatesDir.listFiles()?.filter { it != file }?.forEach { it.delete() }
+                    updatePreferences.setDownloadedUpdate(update.tag, file.absolutePath)
+                }
+        } finally {
+            downloadMutex.unlock()
+        }
     }
 
     /** Drops the downloaded APK once it is installed, outdated, or no longer wanted. */

@@ -46,7 +46,9 @@ class ApkDownloader @Inject constructor(
                 .connectTimeout(20, TimeUnit.SECONDS)
                 .readTimeout(30, TimeUnit.SECONDS)
                 .writeTimeout(30, TimeUnit.SECONDS)
-                .callTimeout(0, TimeUnit.SECONDS)
+                // An unbounded call could keep the download in flight — and the shared download lock held — forever;
+                // this caps the whole request, redirects included, while still allowing a slow ~190 MB fetch.
+                .callTimeout(45, TimeUnit.MINUTES)
                 .build()
                 .newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {

@@ -125,9 +125,6 @@ class UpdateViewModel @Inject constructor(
                     val installedUpdate = _uiState.value.installedUpdate?.let { installed ->
                         if (installed.tag == update.tag) update else installed
                     }
-                    if (remoteNewer && downloadedFile == null && update.tag != dismissedTag) {
-                        UpdateJobService.scheduleCheckNow(context)
-                    }
                     val shouldShow = UpdateBannerPolicy.shouldShow(
                         isRemoteNewer = remoteNewer,
                         force = force,
@@ -276,7 +273,8 @@ class UpdateViewModel @Inject constructor(
             _uiState.update {
                 it.copy(
                     isDownloading = true,
-                    downloadProgress = 0f,
+                    // No percentage until real bytes arrive: a fixed "0%" made a slow start look like a frozen card.
+                    downloadProgress = null,
                     errorMessage = null
                 )
             }
