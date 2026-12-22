@@ -1330,6 +1330,19 @@ fun PlayerScreen(
                     )
                 }
 
+                // Mirror image of the brand wordmark the other screens pin to the left: the player keeps it on the
+                // right and only while the controls are hidden, so it never competes with the on-screen buttons.
+                if (!postPlayRecommendationState.isVisible && !uiState.showControls) {
+                    com.nuvio.tv.ui.components.BrandWordmark(
+                        contentDescription = null,
+                        modifier = Modifier
+                            .align(AbsoluteAlignment.TopRight)
+                            .padding(top = 20.dp, start = 28.dp, end = 28.dp)
+                            .height(28.dp),
+                        alpha = 0.65f
+                    )
+                }
+
                 if (postPlayRecommendationState.canReturnToPlayer) {
                     PostPlayRecommendationPlayerWindow(
                         focusRequester = postPlayRecommendationPlayerWindowFocusRequester,

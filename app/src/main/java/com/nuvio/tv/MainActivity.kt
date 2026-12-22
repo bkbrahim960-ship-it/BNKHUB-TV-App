@@ -1380,15 +1380,18 @@ open class MainActivity : ComponentActivity() {
                                 }
                             }
 
-                            // Persistent BNKHUB brand wordmark pinned to the physical left on every screen.
-                            com.nuvio.tv.ui.components.BrandWordmark(
-                                contentDescription = stringResource(R.string.app_name),
-                                modifier = Modifier
-                                    .align(androidx.compose.ui.AbsoluteAlignment.TopLeft)
-                                    .absolutePadding(left = 48.dp, top = 26.dp)
-                                    .height(36.dp),
-                                alpha = 0.92f
-                            )
+                            // Persistent BNKHUB brand wordmark pinned to the physical left on every screen. The player
+                            // is the exception: it draws its own wordmark on the right, tied to the controls.
+                            if (currentRoute?.startsWith("player/") != true) {
+                                com.nuvio.tv.ui.components.BrandWordmark(
+                                    contentDescription = stringResource(R.string.app_name),
+                                    modifier = Modifier
+                                        .align(androidx.compose.ui.AbsoluteAlignment.TopLeft)
+                                        .absolutePadding(left = 48.dp, top = 26.dp)
+                                        .height(36.dp),
+                                    alpha = 0.92f
+                                )
+                            }
 
                             val autoNextOverlay by externalPlaybackTracker.autoNextOverlay.collectAsState()
                             autoNextOverlay?.let { ov ->
