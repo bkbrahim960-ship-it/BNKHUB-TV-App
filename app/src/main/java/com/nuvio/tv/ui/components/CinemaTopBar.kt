@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -199,7 +200,8 @@ fun CinemaTopBar(
         }
         Text(
             text = clock,
-            modifier = Modifier.align(Alignment.TopEnd).padding(top = 10.dp),
+            // Pinned to the physical right so it never overlaps the brand wordmark on the left (even in RTL).
+            modifier = Modifier.align(AbsoluteAlignment.TopRight).padding(top = 10.dp),
             style = TextStyle(
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Medium,

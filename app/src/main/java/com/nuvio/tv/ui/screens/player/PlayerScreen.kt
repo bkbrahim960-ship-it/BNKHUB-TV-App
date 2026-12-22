@@ -1330,17 +1330,6 @@ fun PlayerScreen(
                     )
                 }
 
-                if (!postPlayRecommendationState.isVisible) {
-                    com.nuvio.tv.ui.components.BrandWordmark(
-                        contentDescription = null,
-                        modifier = Modifier
-                            .align(androidx.compose.ui.AbsoluteAlignment.TopRight)
-                            .padding(top = 20.dp, start = 28.dp, end = 28.dp)
-                            .height(28.dp),
-                        alpha = 0.65f
-                    )
-                }
-
                 if (postPlayRecommendationState.canReturnToPlayer) {
                     PostPlayRecommendationPlayerWindow(
                         focusRequester = postPlayRecommendationPlayerWindowFocusRequester,

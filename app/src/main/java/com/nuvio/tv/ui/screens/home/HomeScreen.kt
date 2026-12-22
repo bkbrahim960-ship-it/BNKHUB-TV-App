@@ -456,18 +456,6 @@ fun HomeScreen(
             }
         }
 
-        // Persistent BNKHUB brand watermark in the physical top-right corner of Home
-        if (!showHomeLoader) {
-            com.nuvio.tv.ui.components.BrandWordmark(
-                contentDescription = stringResource(com.nuvio.tv.R.string.app_name),
-                modifier = Modifier
-                    .align(androidx.compose.ui.AbsoluteAlignment.TopRight)
-                    .padding(top = 24.dp, start = 36.dp, end = 36.dp)
-                    .height(38.dp),
-                alpha = 0.92f
-            )
-        }
-
         if (showHomeLoader) {
             Box(
                 modifier = Modifier.fillMaxSize(),
