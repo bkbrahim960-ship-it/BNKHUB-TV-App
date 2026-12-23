@@ -169,6 +169,7 @@ class UserPlaylistsViewModel @Inject constructor(
 internal fun LazyListScope.userPlaylistsContent(
     playlists: List<UserPlaylist>,
     state: UserPlaylistsUiState,
+    query: String,
     columns: Int,
     horizontalPadding: Dp,
     gap: Dp,
@@ -250,6 +251,10 @@ internal fun LazyListScope.userPlaylistsContent(
             }
         }
     }
+    val filter = query.trim()
+    val visibleChannels = if (filter.isEmpty()) state.visibleChannels else {
+        state.visibleChannels.filter { it.name.contains(filter, ignoreCase = true) }
+    }
     when {
         state.loading -> item(key = "user_playlists_loading", contentType = "state") {
             Text("…", color = NuvioTheme.colors.TextSecondary, modifier = Modifier.padding(horizontal = horizontalPadding))
@@ -261,11 +266,11 @@ internal fun LazyListScope.userPlaylistsContent(
                 NuvioButton(onClick = onRetry) { Text(stringResource(R.string.music_retry)) }
             }
         }
-        state.visibleChannels.isEmpty() -> item(key = "user_playlists_none", contentType = "state") {
+        visibleChannels.isEmpty() -> item(key = "user_playlists_none", contentType = "state") {
             Text(stringResource(R.string.playlists_no_channels), color = NuvioTheme.colors.TextSecondary, modifier = Modifier.padding(horizontal = horizontalPadding))
         }
         else -> {
-            val chunks = state.visibleChannels.chunked(columns)
+            val chunks = visibleChannels.chunked(columns)
             itemsIndexed(chunks, key = { _, chunk -> "upl_row_${chunk.first().id}" }, contentType = { _, _ -> "upl_row" }) { _, chunk ->
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = horizontalPadding),

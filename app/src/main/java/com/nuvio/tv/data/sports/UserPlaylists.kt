@@ -35,6 +35,7 @@ const val BUILTIN_PLAYLIST_PREFIX = "builtin_"
  * headers are passed through. They cannot be removed. Sources verified reachable 2026-12-20.
  */
 val BuiltInPlaylists: List<UserPlaylist> = listOf(
+    UserPlaylist("${BUILTIN_PLAYLIST_PREFIX}global", "Global TV", UserPlaylist.Kind.M3u, url = "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8"),
     UserPlaylist("${BUILTIN_PLAYLIST_PREFIX}sports", "Sports", UserPlaylist.Kind.M3u, url = "https://iptv-org.github.io/iptv/categories/sports.m3u"),
     UserPlaylist("${BUILTIN_PLAYLIST_PREFIX}news", "News", UserPlaylist.Kind.M3u, url = "https://iptv-org.github.io/iptv/categories/news.m3u"),
     UserPlaylist("${BUILTIN_PLAYLIST_PREFIX}movies", "Movies", UserPlaylist.Kind.M3u, url = "https://iptv-org.github.io/iptv/categories/movies.m3u"),
@@ -42,7 +43,6 @@ val BuiltInPlaylists: List<UserPlaylist> = listOf(
     UserPlaylist("${BUILTIN_PLAYLIST_PREFIX}music", "Music", UserPlaylist.Kind.M3u, url = "https://iptv-org.github.io/iptv/categories/music.m3u"),
     UserPlaylist("${BUILTIN_PLAYLIST_PREFIX}documentary", "Documentary", UserPlaylist.Kind.M3u, url = "https://iptv-org.github.io/iptv/categories/documentary.m3u"),
     UserPlaylist("${BUILTIN_PLAYLIST_PREFIX}kids", "Kids", UserPlaylist.Kind.M3u, url = "https://iptv-org.github.io/iptv/categories/kids.m3u"),
-    UserPlaylist("${BUILTIN_PLAYLIST_PREFIX}global", "Global TV", UserPlaylist.Kind.M3u, url = "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8"),
 )
 
 /** True for a built-in public catalog (cannot be removed by the user). */
@@ -77,7 +77,12 @@ data class UserIptvChannel(
 )
 
 /** One programme from an Xtream short EPG. */
-data class UserIptvProgramme(val title: String, val startMs: Long?, val endMs: Long?)
+data class UserIptvProgramme(
+    val title: String,
+    val startMs: Long?,
+    val endMs: Long?,
+    val description: String = "",
+)
 
 /** The user's own M3U links and Xtream logins, stored on this TV only. */
 @Singleton
@@ -262,11 +267,15 @@ internal fun parseXtreamShortEpg(body: String): List<UserIptvProgramme> {
     return listings.mapNotNull { element ->
         val listing = element as? JsonObject ?: return@mapNotNull null
         val rawTitle = listing.str("title") ?: return@mapNotNull null
-        val title = runCatching { String(android.util.Base64.decode(rawTitle, android.util.Base64.DEFAULT), Charsets.UTF_8) }.getOrDefault(rawTitle)
+        val title = decodeEpgText(rawTitle)
         UserIptvProgramme(
             title = title.trim(),
             startMs = listing.str("start_timestamp")?.toLongOrNull()?.times(1000),
             endMs = listing.str("stop_timestamp")?.toLongOrNull()?.times(1000),
+            description = listing.str("description")?.let(::decodeEpgText).orEmpty().trim(),
         )
     }
 }
+
+private fun decodeEpgText(value: String): String =
+    runCatching { String(android.util.Base64.decode(value, android.util.Base64.DEFAULT), Charsets.UTF_8) }.getOrDefault(value)

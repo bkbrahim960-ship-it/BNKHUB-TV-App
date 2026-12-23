@@ -1186,6 +1186,13 @@ open class MainActivity : ComponentActivity() {
                                     icon = Icons.Default.Home
                                 )
                             )
+                            add(
+                                DrawerItem(
+                                    route = Screen.Search.route,
+                                    label = strNavSearch,
+                                    iconRes = R.raw.sidebar_search
+                                )
+                            )
                             if (CINEMAOS_DISCOVER_TAB || discoverLocation == DiscoverLocation.IN_SIDEBAR) {
                                 add(
                                     DrawerItem(
@@ -1214,13 +1221,6 @@ open class MainActivity : ComponentActivity() {
                                     route = Screen.Music.route,
                                     label = strNavMusic,
                                     icon = androidx.compose.material.icons.Icons.Rounded.MusicNote
-                                )
-                            )
-                            add(
-                                DrawerItem(
-                                    route = Screen.Search.route,
-                                    label = strNavSearch,
-                                    iconRes = R.raw.sidebar_search
                                 )
                             )
                             add(

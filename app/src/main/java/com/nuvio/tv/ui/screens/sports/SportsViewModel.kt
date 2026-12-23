@@ -18,6 +18,13 @@ import com.nuvio.tv.domain.model.SportsAddon
 import com.nuvio.tv.domain.model.supportsExtra
 import com.nuvio.tv.domain.repository.AddonRepository
 import com.nuvio.tv.domain.repository.CatalogRepository
+import com.nuvio.tv.domain.repository.StreamRepository
+import com.nuvio.tv.domain.model.Stream
+import com.nuvio.tv.data.sports.SportsScoreEvent
+import com.nuvio.tv.data.sports.UserIptvChannel
+import com.nuvio.tv.data.sports.UserPlaylist
+import com.nuvio.tv.data.sports.UserPlaylistRepository
+import com.nuvio.tv.data.sports.findFixtureChannel
 import com.nuvio.tv.data.sports.findStream
 import com.nuvio.tv.data.sports.nameKeys
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -96,8 +103,7 @@ data class SportsUiState(
     val rows: List<SportsRowModel> = emptyList(),
     val isLoading: Boolean = true,
     @StringRes val errorRes: Int? = null,
-    /** True when the addon lists the 24/7 channels catalog, which backs the "Live TV" chip. */
-    val hasLiveTv: Boolean = false,
+    val hasNetworkCatalog: Boolean = false,
     /** True when that catalog accepts a `search` extra. */
     val liveTvSearchSupported: Boolean = false,
     val isLiveTvSelected: Boolean = true,
@@ -111,7 +117,9 @@ class SportsViewModel @Inject constructor(
     private val addonRepository: AddonRepository,
     private val catalogRepository: CatalogRepository,
     private val recentSportsStore: RecentSportsStore,
-    private val favoriteChannelsStore: FavoriteChannelsStore
+    private val favoriteChannelsStore: FavoriteChannelsStore,
+    private val userPlaylistRepository: UserPlaylistRepository,
+    private val streamRepository: StreamRepository,
 ) : ViewModel() {
 
     /** Recently played live items, most recent first; empty hides the Sports "Recently watched" row. */
@@ -197,9 +205,8 @@ class SportsViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             filters = buildFilters(current.catalogs),
-                            hasLiveTv = networks != null,
+                            hasNetworkCatalog = networks != null,
                             liveTvSearchSupported = networks?.supportsExtra("search") == true,
-                            isLiveTvSelected = it.isLiveTvSelected && networks != null,
                             liveTv = it.liveTv.copy(
                                 categories = networks?.extra
                                     ?.firstOrNull { extra -> extra.name.equals("genre", ignoreCase = true) }
@@ -251,6 +258,7 @@ class SportsViewModel @Inject constructor(
     }
 
     private var scoresJob: Job? = null
+    private var scoreStreamJob: Job? = null
 
     private fun loadScores(forceRefresh: Boolean) {
         val state = _uiState.value
@@ -269,16 +277,24 @@ class SportsViewModel @Inject constructor(
     }
 
     /**
-     * Finds the Live Now or Upcoming listing that names both teams of [event]: first among the loaded
-     * rows, then with the addon's search. Calls [onResult] with the listing, or null when none is listed.
+     * Looks for a loaded fixture, a live match in a saved Xtream guide, or an add-on search result.
      */
-    fun findStreamFor(event: com.nuvio.tv.data.sports.SportsScoreEvent, onResult: (MetaPreview?) -> Unit) {
-        viewModelScope.launch {
+    fun findStreamFor(
+        event: SportsScoreEvent,
+        onPlayChannel: (UserPlaylist, UserIptvChannel) -> Unit,
+        onResult: (MetaPreview?) -> Unit,
+    ) {
+        scoreStreamJob?.cancel()
+        scoreStreamJob = viewModelScope.launch {
             val loaded = synchronized(catalogItemsLock) {
                 listOfNotNull(catalogItems[SportsAddon.CATALOG_LIVE], catalogItems[SportsAddon.CATALOG_UPCOMING]).flatten()
             }
             var found: MetaPreview? = event.findStream(loaded) { it.name }
             if (found == null) {
+                userPlaylistRepository.findFixtureChannel(event, System.currentTimeMillis())?.let { (playlist, channel) ->
+                    onPlayChannel(playlist, channel)
+                    return@launch
+                }
                 val current = addon
                 val query = event.home.nameKeys().firstOrNull() ?: event.home.shortName
                 for (catalogId in listOf(SportsAddon.CATALOG_LIVE, SportsAddon.CATALOG_UPCOMING)) {
@@ -292,10 +308,31 @@ class SportsViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Asks the sports add-on's own stream endpoint (what the detail page uses) for a channel and
+     * returns its first playable HTTP stream, or null so the caller can open the detail page instead.
+     */
+    fun resolveChannelStream(preview: MetaPreview, onResult: (Stream?) -> Unit) {
+        scoreStreamJob?.cancel()
+        scoreStreamJob = viewModelScope.launch {
+            val current = addon
+            val stream = if (current == null) {
+                null
+            } else {
+                runCatching {
+                    (streamRepository.getStreamsFromAddon(current, preview.apiType, preview.id) as? NetworkResult.Success)
+                        ?.data
+                        ?.firstOrNull { !it.getStreamUrl().isNullOrBlank() }
+                }.getOrNull()
+            }
+            onResult(stream)
+        }
+    }
+
     /** Shows only the 24/7 channels catalog. */
     fun selectLiveTv() {
         val state = _uiState.value
-        if (state.isLiveTvSelected || !state.hasLiveTv) return
+        if (state.isLiveTvSelected) return
         _uiState.update { it.copy(isLiveTvSelected = true, scores = emptyList()) }
         if (!state.liveTv.loaded || state.liveTv.errorRes != null) loadLiveTv(reset = true)
     }
@@ -601,11 +638,13 @@ class SportsViewModel @Inject constructor(
         internal fun stripLeadingEmoji(name: String): String {
             val trimmed = name.trim()
             val firstToken = trimmed.substringBefore(' ')
-            return if (firstToken.isNotEmpty() && firstToken.none { it.isLetterOrDigit() } && trimmed.contains(' ')) {
+            val stripped = if (firstToken.isNotEmpty() && firstToken.none { it.isLetterOrDigit() } && trimmed.contains(' ')) {
                 trimmed.substringAfter(' ').trim()
             } else {
                 trimmed
             }
+            // Display only: the add-on calls it "Soccer", the app shows "Football".
+            return if (stripped.equals("Soccer", ignoreCase = true)) "Football" else stripped
         }
     }
 }

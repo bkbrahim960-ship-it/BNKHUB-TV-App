@@ -187,8 +187,7 @@ internal fun <T> SportsScoreEvent.findStream(items: List<T>, title: (T) -> Strin
 
 /** Kick-off in the device's zone: "Today 20:30", "Tomorrow 01:00" or "Dec 24 18:00". */
 internal fun formatKickoff(startTime: String, todayLabel: String, tomorrowLabel: String): String? {
-    val instant = runCatching { Instant.parse(startTime) }.getOrNull()
-        ?: runCatching { Instant.parse(startTime.removeSuffix("Z") + ":00Z") }.getOrNull()
+    val instant = parseEspnInstant(startTime)
         ?: return null
     val zone = ZoneId.systemDefault()
     val local = instant.atZone(zone)
@@ -201,3 +200,7 @@ internal fun formatKickoff(startTime: String, todayLabel: String, tomorrowLabel:
     }
     return "$day $clock"
 }
+
+internal fun parseEspnInstant(value: String): Instant? =
+    runCatching { Instant.parse(value) }.getOrNull()
+        ?: runCatching { Instant.parse(value.removeSuffix("Z") + ":00Z") }.getOrNull()

@@ -28,8 +28,8 @@
     <string name="sports_score_today">Today</string>
     <string name="sports_score_tomorrow">Tomorrow</string>
     <string name="sports_score_no_stream">No stream for this game yet. Check Live Now closer to kick-off.</string>
-    <string name="sports_live_tv_all_channels">All channels</string>
-    <string name="sports_live_tv_my_playlists">My playlists</string>
+    <string name="sports_live_tv_all_channels">Add-on channels</string>
+    <string name="sports_live_tv_my_playlists">Channels &amp; playlists</string>
     <string name="playlists_add_m3u">Add M3U link</string>
     <string name="playlists_add_xtream">Add Xtream login</string>
     <string name="playlists_remove">Remove this playlist</string>
@@ -46,4 +46,5 @@
     <string name="playlists_field_password">Password</string>
     <string name="playlists_save">Save</string>
     <string name="playlists_cancel">Cancel</string>
+    <string name="sports_score_finding">Looking for a stream…</string>
 </resources>

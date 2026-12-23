@@ -31,4 +31,14 @@
     <string name="music_kind_artist">Artist</string>
     <string name="music_kind_playlist">Playlist</string>
     <string name="music_kind_video">Video</string>
+    <string name="music_search_all">All</string>
+    <string name="music_search_videos">Videos</string>
+    <string name="music_search_albums">Albums</string>
+    <string name="music_search_artists">Artists</string>
+    <string name="music_search_playlists">Playlists</string>
+    <string name="music_charts">Charts</string>
+    <string name="music_new_releases">New releases</string>
+    <string name="music_moods">Moods &amp; genres</string>
+    <string name="music_lyrics">Lyrics</string>
+    <string name="music_lyrics_none">Lyrics unavailable</string>
 </resources>
