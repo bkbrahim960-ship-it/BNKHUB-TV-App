@@ -403,44 +403,6 @@ private fun PlaybackNavHost(
                             addonBaseUrl = addonBaseUrl
                         )
                     )
-                },
-                onPlayAddonChannel = { preview, stream ->
-                    // An add-on channel: live, so no watch progress; the player records it under Recently watched.
-                    navController.navigate(
-                        Screen.Player.createRoute(
-                            streamUrl = stream.getStreamUrl().orEmpty(),
-                            title = preview.name,
-                            streamName = stream.name ?: stream.addonName,
-                            headers = stream.behaviorHints?.proxyHeaders?.request?.takeIf { it.isNotEmpty() },
-                            contentId = preview.id,
-                            contentType = preview.apiType,
-                            contentName = preview.name,
-                            poster = preview.poster,
-                            logo = preview.logo,
-                            videoId = preview.id,
-                            addonName = stream.addonName,
-                            addonLogo = stream.addonLogo,
-                            streamType = stream.declaredType
-                        )
-                    )
-                },
-                onPlayUserChannel = { playlist, channel ->
-                    // The user's own channel: played live ("channel" type), never saved to watch progress.
-                    val id = com.nuvio.tv.data.sports.USER_IPTV_ID_PREFIX + playlist.id + "_" +
-                        channel.url.hashCode().toUInt().toString(16)
-                    navController.navigate(
-                        Screen.Player.createRoute(
-                            streamUrl = channel.url,
-                            title = channel.name,
-                            streamName = playlist.name,
-                            headers = channel.headers.takeIf { it.isNotEmpty() },
-                            contentId = id,
-                            contentType = "channel",
-                            contentName = channel.name,
-                            logo = channel.logo,
-                            videoId = id
-                        )
-                    )
                 }
             )
         }

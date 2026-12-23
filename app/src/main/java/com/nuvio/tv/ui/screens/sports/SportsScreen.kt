@@ -95,72 +95,9 @@ private const val RESTORE_ONLY_ATTEMPTS = 4
 @Composable
 fun SportsScreen(
     onNavigateToDetail: (itemId: String, itemType: String, addonBaseUrl: String?) -> Unit,
-    onPlayUserChannel: (com.nuvio.tv.data.sports.UserPlaylist, com.nuvio.tv.data.sports.UserIptvChannel) -> Unit = { _, _ -> },
-    onPlayAddonChannel: (com.nuvio.tv.domain.model.MetaPreview, com.nuvio.tv.domain.model.Stream) -> Unit = { _, _ -> },
-    viewModel: SportsViewModel = hiltViewModel(),
-    playlistsViewModel: UserPlaylistsViewModel = hiltViewModel()
+    viewModel: SportsViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val userPlaylists by playlistsViewModel.playlists.collectAsStateWithLifecycle()
-    val userPlaylistsState by playlistsViewModel.state.collectAsStateWithLifecycle()
-    var showMyPlaylists by rememberSaveable { mutableStateOf(true) }
-    var playlistQuery by rememberSaveable { mutableStateOf("") }
-    val showingPlaylists = showMyPlaylists || !uiState.hasNetworkCatalog
-    var addPlaylistKind by remember { mutableStateOf<com.nuvio.tv.data.sports.UserPlaylist.Kind?>(null) }
-    LaunchedEffect(uiState.isLiveTvSelected, showingPlaylists, userPlaylists) {
-        if (uiState.isLiveTvSelected && showingPlaylists) playlistsViewModel.ensureLoaded()
-    }
-    addPlaylistKind?.let { kind ->
-        AddUserPlaylistDialog(
-            kind = kind,
-            onDismiss = { addPlaylistKind = null },
-            onSave = { name, url, server, username, password ->
-                playlistsViewModel.add(kind, name, url, server, username, password)
-                addPlaylistKind = null
-            },
-        )
-    }
-    // Add-on channels play straight away; if no stream resolves the card opens its detail page instead.
-    val channelContext = androidx.compose.ui.platform.LocalContext.current
-    val findingChannelStream = stringResource(R.string.sports_score_finding)
-    val playAddonChannel: (SportsCardModel) -> Unit = { card ->
-        android.widget.Toast.makeText(channelContext, findingChannelStream, android.widget.Toast.LENGTH_SHORT).show()
-        viewModel.resolveChannelStream(card.preview) { stream ->
-            if (stream != null) {
-                onPlayAddonChannel(card.preview, stream)
-            } else {
-                onNavigateToDetail(card.preview.id, card.preview.apiType, SportsAddon.BASE_URL)
-            }
-        }
-    }
-    // Hero player state (Live TV): the channel shown in the inline player and its resolved stream.
-    var heroCard by remember { mutableStateOf<SportsCardModel?>(null) }
-    var heroStream by remember { mutableStateOf<com.nuvio.tv.domain.model.Stream?>(null) }
-    var heroResolving by remember { mutableStateOf(false) }
-    val heroEnabled = uiState.isLiveTvSelected && !showingPlaylists
-    LaunchedEffect(uiState.liveTv.category) { heroCard = null }
-    LaunchedEffect(heroEnabled, heroCard == null, uiState.liveTv.items.firstOrNull()?.key) {
-        if (heroEnabled && heroCard == null) heroCard = uiState.liveTv.items.firstOrNull()
-    }
-    LaunchedEffect(heroCard?.preview?.id, heroEnabled) {
-        val card = heroCard
-        if (!heroEnabled || card == null) {
-            heroStream = null
-            return@LaunchedEffect
-        }
-        heroResolving = true
-        heroStream = null
-        viewModel.resolveChannelStream(card.preview) { stream ->
-            if (heroCard?.preview?.id == card.preview.id) {
-                heroStream = stream
-                heroResolving = false
-            }
-        }
-    }
-    // Clicking the channel already in the hero opens it full screen; any other click switches the hero.
-    val onLiveChannelClick: (SportsCardModel) -> Unit = { card ->
-        if (heroCard?.preview?.id == card.preview.id) playAddonChannel(card) else heroCard = card
-    }
     val recentlyWatched by viewModel.recentlyWatched.collectAsStateWithLifecycle()
     val favorites by viewModel.favorites.collectAsStateWithLifecycle()
     val favoriteIds = remember(favorites) { favorites.map { it.preview.id }.toSet() }
@@ -197,17 +134,19 @@ fun SportsScreen(
     val chipRowState = rememberLazyListState()
     val sidebarExpanded = LocalSidebarExpanded.current
 
+    val showChips = uiState.filters.isNotEmpty() || uiState.hasLiveTv
     val selectedChipKey = when {
         uiState.isLiveTvSelected -> CHIP_LIVE_TV
         uiState.selectedSportId != null -> chipKey(uiState.selectedSportId!!)
         else -> CHIP_ALL
     }
-    val firstChipKey = CHIP_LIVE_TV
+    val firstChipKey = if (uiState.hasLiveTv) CHIP_LIVE_TV else CHIP_ALL
     val firstCardKey = if (uiState.isLiveTvSelected) {
         uiState.liveTv.items.firstOrNull()?.let { channelKey(it.key) }
     } else {
         uiState.rows.firstOrNull()?.let { row -> row.items.firstOrNull()?.let { rowCardKey(row.key, it.key) } }
     }
+    val contentReady = showChips || firstCardKey != null
 
     // The focused More / Less chip is destroyed when the bar swaps between its two layouts: put focus
     // back on it, or on the selected chip when it is not on screen (the compact row ends with it).
@@ -222,8 +161,8 @@ fun SportsScreen(
         }
     }
 
-    LaunchedEffect(sidebarExpanded) {
-        if (sidebarExpanded) return@LaunchedEffect
+    LaunchedEffect(sidebarExpanded, contentReady) {
+        if (sidebarExpanded || !contentReady) return@LaunchedEffect
         fun tryFocus(key: String?): Boolean {
             if (key == null) return false
             val requester = focusRequesters[key] ?: return false
@@ -258,21 +197,10 @@ fun SportsScreen(
             color = NuvioTheme.colors.TextPrimary,
             modifier = Modifier.align(Alignment.TopStart).padding(start = 48.dp, top = 28.dp)
         )
-        Column(modifier = Modifier.fillMaxSize().padding(top = 76.dp)) {
-        if (heroEnabled && heroCard != null) {
-            LiveTvHero(
-                title = heroCard?.preview?.name.orEmpty(),
-                stream = heroStream,
-                isResolving = heroResolving,
-                horizontalPadding = horizontalPadding,
-                onOpenFullScreen = { heroCard?.let(playAddonChannel) },
-                modifier = Modifier.padding(bottom = NuvioTheme.spacing.md)
-            )
-        }
         LazyColumn(
             modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
+                .fillMaxSize()
+                .padding(top = 76.dp)
                 .onFocusChanged { pageHasFocus = it.hasFocus }
                 .focusRequester(contentFocusRequester)
                 .focusRestorer(),
@@ -284,94 +212,98 @@ fun SportsScreen(
                     focused = filterBarFocused,
                     modifier = Modifier.background(NuvioTheme.colors.Background)
                 ) { onFocusedTabPositioned ->
-                    val chips = buildList {
-                        add(SportChipSpec(
-                            focusKey = CHIP_LIVE_TV, itemKey = "filter_live_tv",
-                            title = stringResource(R.string.sports_filter_live_tv),
-                            selected = uiState.isLiveTvSelected,
-                            icon = com.nuvio.tv.ui.components.LiveTvIcon,
-                            onClick = viewModel::selectLiveTv
-                        ))
-                        add(SportChipSpec(
-                            focusKey = CHIP_ALL, itemKey = "filter_all",
-                            title = stringResource(R.string.sports_filter_all),
-                            selected = !uiState.isLiveTvSelected && uiState.selectedSportId == null,
-                            icon = null,
-                            onClick = { viewModel.selectSport(null) }
-                        ))
-                        uiState.filters.forEach { filter ->
+                    if (showChips) {
+                        val chips = buildList {
+                            if (uiState.hasLiveTv) {
+                                add(SportChipSpec(
+                                    focusKey = CHIP_LIVE_TV, itemKey = "filter_live_tv",
+                                    title = stringResource(R.string.sports_filter_live_tv),
+                                    selected = uiState.isLiveTvSelected,
+                                    icon = com.nuvio.tv.ui.components.LiveTvIcon,
+                                    onClick = viewModel::selectLiveTv
+                                ))
+                            }
                             add(SportChipSpec(
-                                focusKey = chipKey(filter.id), itemKey = "filter_${filter.id}",
-                                title = filter.label,
-                                selected = !uiState.isLiveTvSelected && uiState.selectedSportId == filter.id,
+                                focusKey = CHIP_ALL, itemKey = "filter_all",
+                                title = stringResource(R.string.sports_filter_all),
+                                selected = !uiState.isLiveTvSelected && uiState.selectedSportId == null,
                                 icon = null,
-                                onClick = { viewModel.selectSport(filter.id) }
+                                onClick = { viewModel.selectSport(null) }
                             ))
+                            uiState.filters.forEach { filter ->
+                                add(SportChipSpec(
+                                    focusKey = chipKey(filter.id), itemKey = "filter_${filter.id}",
+                                    title = filter.label,
+                                    selected = !uiState.isLiveTvSelected && uiState.selectedSportId == filter.id,
+                                    icon = null,
+                                    onClick = { viewModel.selectSport(filter.id) }
+                                ))
+                            }
                         }
-                    }
-                    // Compact: one row, selected chip first. Expanded: the full list, wrapped.
-                    val shownChips = if (chipsExpanded) chips else chips.sortedByDescending { it.selected }
-                    val toggleTitle = stringResource(
-                        if (chipsExpanded) R.string.sports_filter_less else R.string.sports_filter_more
-                    )
-                    val toggleChip: @Composable () -> Unit = {
-                        SettingsTopBarTab(
-                            title = toggleTitle,
-                            isSelected = false,
-                            onClick = { chipsExpanded = !chipsExpanded },
-                            onFocusedTabPositioned = onFocusedTabPositioned,
-                            modifier = Modifier.chipFocus(CHIP_TOGGLE, ::requesterFor, onFocusKey)
+                        // Compact: one row, selected chip first. Expanded: the full list, wrapped.
+                        val shownChips = if (chipsExpanded) chips else chips.sortedByDescending { it.selected }
+                        val toggleTitle = stringResource(
+                            if (chipsExpanded) R.string.sports_filter_less else R.string.sports_filter_more
                         )
-                    }
-                    if (chipsExpanded) {
-                        FlowRow(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 4.dp, horizontal = horizontalPadding)
-                                .focusRestorer()
-                                .onFocusChanged { filterBarFocused = it.hasFocus },
-                            horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.sm),
-                            verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.sm)
-                        ) {
-                            shownChips.forEach { chip ->
-                                SettingsTopBarTab(
-                                    title = chip.title,
-                                    isSelected = chip.selected,
-                                    onClick = chip.onClick,
-                                    icon = chip.icon,
-                                    onFocusedTabPositioned = onFocusedTabPositioned,
-                                    modifier = Modifier.chipFocus(chip.focusKey, ::requesterFor, onFocusKey)
-                                )
-                            }
-                            toggleChip()
+                        val toggleChip: @Composable () -> Unit = {
+                            SettingsTopBarTab(
+                                title = toggleTitle,
+                                isSelected = false,
+                                onClick = { chipsExpanded = !chipsExpanded },
+                                onFocusedTabPositioned = onFocusedTabPositioned,
+                                modifier = Modifier.chipFocus(CHIP_TOGGLE, ::requesterFor, onFocusKey)
+                            )
                         }
-                    } else {
-                        LazyRow(
-                            state = chipRowState,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 4.dp)
-                                .focusRestorer()
-                                .onFocusChanged { filterBarFocused = it.hasFocus },
-                            contentPadding = PaddingValues(horizontal = horizontalPadding),
-                            horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.sm)
-                        ) {
-                            items(shownChips, key = { it.itemKey }) { chip ->
-                                SettingsTopBarTab(
-                                    title = chip.title,
-                                    isSelected = chip.selected,
-                                    onClick = {
-                                        // The selected chip moves to the front; without this the row keeps
-                                        // the old first chip anchored, scrolling the focused chip away.
-                                        chipRowState.requestScrollToItem(0)
-                                        chip.onClick()
-                                    },
-                                    icon = chip.icon,
-                                    onFocusedTabPositioned = onFocusedTabPositioned,
-                                    modifier = Modifier.chipFocus(chip.focusKey, ::requesterFor, onFocusKey)
-                                )
+                        if (chipsExpanded) {
+                            FlowRow(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 4.dp, horizontal = horizontalPadding)
+                                    .focusRestorer()
+                                    .onFocusChanged { filterBarFocused = it.hasFocus },
+                                horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.sm),
+                                verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.sm)
+                            ) {
+                                shownChips.forEach { chip ->
+                                    SettingsTopBarTab(
+                                        title = chip.title,
+                                        isSelected = chip.selected,
+                                        onClick = chip.onClick,
+                                        icon = chip.icon,
+                                        onFocusedTabPositioned = onFocusedTabPositioned,
+                                        modifier = Modifier.chipFocus(chip.focusKey, ::requesterFor, onFocusKey)
+                                    )
+                                }
+                                toggleChip()
                             }
-                            item(key = "filter_toggle") { toggleChip() }
+                        } else {
+                            LazyRow(
+                                state = chipRowState,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 4.dp)
+                                    .focusRestorer()
+                                    .onFocusChanged { filterBarFocused = it.hasFocus },
+                                contentPadding = PaddingValues(horizontal = horizontalPadding),
+                                horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.sm)
+                            ) {
+                                items(shownChips, key = { it.itemKey }) { chip ->
+                                    SettingsTopBarTab(
+                                        title = chip.title,
+                                        isSelected = chip.selected,
+                                        onClick = {
+                                            // The selected chip moves to the front; without this the row keeps
+                                            // the old first chip anchored, scrolling the focused chip away.
+                                            chipRowState.requestScrollToItem(0)
+                                            chip.onClick()
+                                        },
+                                        icon = chip.icon,
+                                        onFocusedTabPositioned = onFocusedTabPositioned,
+                                        modifier = Modifier.chipFocus(chip.focusKey, ::requesterFor, onFocusKey)
+                                    )
+                                }
+                                item(key = "filter_toggle") { toggleChip() }
+                            }
                         }
                     }
                 }
@@ -384,7 +316,9 @@ fun SportsScreen(
                         horizontalPadding = horizontalPadding,
                         requesterFor = ::requesterFor,
                         onFocusKey = onFocusKey,
-                        onItemClick = playAddonChannel,
+                        onItemClick = { card ->
+                            onNavigateToDetail(card.preview.id, card.preview.apiType, SportsAddon.BASE_URL)
+                        },
                         onToggle = viewModel::toggleFavorite
                     )
                 }
@@ -397,7 +331,9 @@ fun SportsScreen(
                         horizontalPadding = horizontalPadding,
                         requesterFor = ::requesterFor,
                         onFocusKey = onFocusKey,
-                        onItemClick = playAddonChannel,
+                        onItemClick = { card ->
+                            onNavigateToDetail(card.preview.id, card.preview.apiType, SportsAddon.BASE_URL)
+                        },
                         onRemove = { card -> viewModel.removeRecent(card.preview.id) },
                         onClear = viewModel::clearRecent
                     )
@@ -421,34 +357,7 @@ fun SportsScreen(
                 }
                 liveTvContent(
                     state = uiState.liveTv,
-                    hasNetworkCatalog = uiState.hasNetworkCatalog,
-                    query = if (showingPlaylists) playlistQuery else uiState.liveTv.query,
-                    searchSupported = uiState.liveTvSearchSupported && !showingPlaylists,
-                    onCategorySelected = { category ->
-                        showMyPlaylists = false
-                        viewModel.selectLiveTvCategory(category)
-                    },
-                    myPlaylistsSelected = showingPlaylists,
-                    onMyPlaylistsSelected = { showMyPlaylists = true },
-                    customContent = if (!showingPlaylists) null else ({
-                        userPlaylistsContent(
-                            playlists = userPlaylists,
-                            state = userPlaylistsState,
-                            query = playlistQuery,
-                            columns = channelColumns,
-                            horizontalPadding = horizontalPadding,
-                            gap = gap,
-                            requesterFor = ::requesterFor,
-                            onFocusKey = onFocusKey,
-                            onSelect = { playlistsViewModel.select(it) },
-                            onSelectGroup = playlistsViewModel::selectGroup,
-                            onAdd = { addPlaylistKind = it },
-                            onRemove = playlistsViewModel::remove,
-                            onRetry = { userPlaylistsState.selectedId?.let { playlistsViewModel.select(it, forceRefresh = true) } },
-                            onChannelFocused = playlistsViewModel::loadGuide,
-                            onPlay = onPlayUserChannel,
-                        )
-                    }),
+                    searchSupported = uiState.liveTvSearchSupported,
                     columns = channelColumns,
                     favoriteIds = favoriteIds,
                     onToggleFavorite = viewModel::toggleFavorite,
@@ -456,37 +365,14 @@ fun SportsScreen(
                     gap = gap,
                     requesterFor = ::requesterFor,
                     onFocusKey = onFocusKey,
-                    onQueryChange = { query ->
-                        if (showingPlaylists) playlistQuery = query else viewModel.onLiveTvQueryChange(query)
-                    },
+                    onQueryChange = viewModel::onLiveTvQueryChange,
                     onRetry = viewModel::retry,
                     onLoadMore = viewModel::loadMoreLiveTv,
-                    onItemClick = onLiveChannelClick
+                    onItemClick = { card ->
+                        onNavigateToDetail(card.preview.id, card.preview.apiType, SportsAddon.BASE_URL)
+                    }
                 )
             } else {
-                if (uiState.scores.isNotEmpty()) {
-                    item(key = "sports_scores", contentType = "scores") {
-                        val context = androidx.compose.ui.platform.LocalContext.current
-                        val findingStream = stringResource(R.string.sports_score_finding)
-                        val noStream = stringResource(R.string.sports_score_no_stream)
-                        SportsScoresRow(
-                            events = uiState.scores,
-                            horizontalPadding = horizontalPadding,
-                            requesterFor = ::requesterFor,
-                            onFocusKey = onFocusKey,
-                            onEventClick = { event ->
-                                android.widget.Toast.makeText(context, findingStream, android.widget.Toast.LENGTH_SHORT).show()
-                                viewModel.findStreamFor(event, onPlayUserChannel) { item ->
-                                    if (item != null) {
-                                        onNavigateToDetail(item.id, item.apiType, SportsAddon.BASE_URL)
-                                    } else {
-                                        android.widget.Toast.makeText(context, noStream, android.widget.Toast.LENGTH_LONG).show()
-                                    }
-                                }
-                            }
-                        )
-                    }
-                }
                 val errorRes = uiState.errorRes
                 when {
                     uiState.rows.isEmpty() && errorRes != null -> item(key = "sports_error", contentType = "state") {
@@ -519,7 +405,6 @@ fun SportsScreen(
                     }
                 }
             }
-        }
         }
     }
 }
@@ -556,13 +441,7 @@ private fun channelCardWidth(shape: PosterShape?): Dp {
 @OptIn(ExperimentalTvMaterial3Api::class)
 private fun androidx.compose.foundation.lazy.LazyListScope.liveTvContent(
     state: LiveTvState,
-    hasNetworkCatalog: Boolean,
-    query: String,
     searchSupported: Boolean,
-    onCategorySelected: (String?) -> Unit,
-    myPlaylistsSelected: Boolean,
-    onMyPlaylistsSelected: () -> Unit,
-    customContent: (androidx.compose.foundation.lazy.LazyListScope.() -> Unit)?,
     columns: Int,
     favoriteIds: Set<String>,
     onToggleFavorite: (SportsCardModel) -> Unit,
@@ -577,7 +456,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.liveTvContent(
 ) {
     item(key = "live_tv_search", contentType = "search") {
         NuvioTextField(
-            value = query,
+            value = state.query,
             onValueChange = onQueryChange,
             placeholder = stringResource(
                 if (searchSupported) R.string.sports_live_tv_search_hint else R.string.sports_live_tv_filter_hint
@@ -588,45 +467,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.liveTvContent(
                 .fillMaxWidth()
         )
     }
-    run {
-        item(key = "live_tv_categories", contentType = "categories") {
-            LazyRow(
-                modifier = Modifier.fillMaxWidth().focusRestorer(),
-                contentPadding = PaddingValues(horizontal = horizontalPadding),
-                horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.sm)
-            ) {
-                if (hasNetworkCatalog) item(key = "category_all") {
-                    SettingsTopBarTab(
-                        title = stringResource(R.string.sports_live_tv_all_channels),
-                        isSelected = !myPlaylistsSelected && state.category == null,
-                        onClick = { onCategorySelected(null) },
-                        modifier = Modifier.chipFocus("category|all", requesterFor, onFocusKey)
-                    )
-                }
-                item(key = "category_my_playlists") {
-                    SettingsTopBarTab(
-                        title = stringResource(R.string.sports_live_tv_my_playlists),
-                        isSelected = myPlaylistsSelected,
-                        onClick = onMyPlaylistsSelected,
-                        modifier = Modifier.chipFocus("category|my_playlists", requesterFor, onFocusKey)
-                    )
-                }
-                items(state.categories, key = { "category_$it" }) { category ->
-                    SettingsTopBarTab(
-                        title = category,
-                        isSelected = !myPlaylistsSelected && state.category == category,
-                        onClick = { onCategorySelected(category) },
-                        modifier = Modifier.chipFocus("category|$category", requesterFor, onFocusKey)
-                    )
-                }
-            }
-        }
-    }
 
-    if (customContent != null) {
-        customContent()
-        return
-    }
     val errorRes = state.errorRes
     when {
         state.items.isEmpty() && errorRes != null -> item(key = "live_tv_error", contentType = "state") {

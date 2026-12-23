@@ -18,15 +18,6 @@ import com.nuvio.tv.domain.model.SportsAddon
 import com.nuvio.tv.domain.model.supportsExtra
 import com.nuvio.tv.domain.repository.AddonRepository
 import com.nuvio.tv.domain.repository.CatalogRepository
-import com.nuvio.tv.domain.repository.StreamRepository
-import com.nuvio.tv.domain.model.Stream
-import com.nuvio.tv.data.sports.SportsScoreEvent
-import com.nuvio.tv.data.sports.UserIptvChannel
-import com.nuvio.tv.data.sports.UserPlaylist
-import com.nuvio.tv.data.sports.UserPlaylistRepository
-import com.nuvio.tv.data.sports.findFixtureChannel
-import com.nuvio.tv.data.sports.findStream
-import com.nuvio.tv.data.sports.nameKeys
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -89,10 +80,7 @@ data class LiveTvState(
     val isLoadingMore: Boolean = false,
     val hasMore: Boolean = false,
     val loaded: Boolean = false,
-    @StringRes val errorRes: Int? = null,
-    /** The 24/7 catalog's `genre` value, or null for every channel. */
-    val category: String? = null,
-    val categories: List<String> = emptyList()
+    @StringRes val errorRes: Int? = null
 )
 
 @Immutable
@@ -103,13 +91,12 @@ data class SportsUiState(
     val rows: List<SportsRowModel> = emptyList(),
     val isLoading: Boolean = true,
     @StringRes val errorRes: Int? = null,
-    val hasNetworkCatalog: Boolean = false,
+    /** True when the addon lists the 24/7 channels catalog, which backs the "Live TV" chip. */
+    val hasLiveTv: Boolean = false,
     /** True when that catalog accepts a `search` extra. */
     val liveTvSearchSupported: Boolean = false,
     val isLiveTvSelected: Boolean = true,
-    val liveTv: LiveTvState = LiveTvState(),
-    /** ESPN fixtures and scores for the selected sport (every league on All). */
-    val scores: List<com.nuvio.tv.data.sports.SportsScoreEvent> = emptyList()
+    val liveTv: LiveTvState = LiveTvState()
 )
 
 @HiltViewModel
@@ -117,9 +104,7 @@ class SportsViewModel @Inject constructor(
     private val addonRepository: AddonRepository,
     private val catalogRepository: CatalogRepository,
     private val recentSportsStore: RecentSportsStore,
-    private val favoriteChannelsStore: FavoriteChannelsStore,
-    private val userPlaylistRepository: UserPlaylistRepository,
-    private val streamRepository: StreamRepository,
+    private val favoriteChannelsStore: FavoriteChannelsStore
 ) : ViewModel() {
 
     /** Recently played live items, most recent first; empty hides the Sports "Recently watched" row. */
@@ -205,14 +190,9 @@ class SportsViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             filters = buildFilters(current.catalogs),
-                            hasNetworkCatalog = networks != null,
+                            hasLiveTv = networks != null,
                             liveTvSearchSupported = networks?.supportsExtra("search") == true,
-                            liveTv = it.liveTv.copy(
-                                categories = networks?.extra
-                                    ?.firstOrNull { extra -> extra.name.equals("genre", ignoreCase = true) }
-                                    ?.options.orEmpty()
-                                    .filterNot { option -> option.equals("Unknown", ignoreCase = true) }
-                            )
+                            isLiveTvSelected = it.isLiveTvSelected && networks != null
                         )
                     }
                     reload()
@@ -247,93 +227,13 @@ class SportsViewModel @Inject constructor(
         if (state.selectedSportId == sportId && !state.isLiveTvSelected) return
         _uiState.update { it.copy(selectedSportId = sportId, isLiveTvSelected = false) }
         if (state.selectedSportId != sportId) reload()
-        loadScores(forceRefresh = false)
-    }
-
-    /** Shows only the 24/7 channels in [category] (null: all of them). */
-    fun selectLiveTvCategory(category: String?) {
-        if (_uiState.value.liveTv.category == category) return
-        _uiState.update { it.copy(liveTv = it.liveTv.copy(category = category)) }
-        loadLiveTv(reset = true)
-    }
-
-    private var scoresJob: Job? = null
-    private var scoreStreamJob: Job? = null
-
-    private fun loadScores(forceRefresh: Boolean) {
-        val state = _uiState.value
-        val sportId = state.selectedSportId
-        if (state.isLiveTvSelected || !com.nuvio.tv.data.sports.SportsScoresRepository.hasLeaguesFor(sportId)) {
-            _uiState.update { it.copy(scores = emptyList()) }
-            return
-        }
-        scoresJob?.cancel()
-        scoresJob = viewModelScope.launch {
-            val scores = com.nuvio.tv.data.sports.SportsScoresRepository.load(sportId, forceRefresh).take(MAX_SCORES)
-            if (_uiState.value.selectedSportId == sportId && !_uiState.value.isLiveTvSelected) {
-                _uiState.update { it.copy(scores = scores) }
-            }
-        }
-    }
-
-    /**
-     * Looks for a loaded fixture, a live match in a saved Xtream guide, or an add-on search result.
-     */
-    fun findStreamFor(
-        event: SportsScoreEvent,
-        onPlayChannel: (UserPlaylist, UserIptvChannel) -> Unit,
-        onResult: (MetaPreview?) -> Unit,
-    ) {
-        scoreStreamJob?.cancel()
-        scoreStreamJob = viewModelScope.launch {
-            val loaded = synchronized(catalogItemsLock) {
-                listOfNotNull(catalogItems[SportsAddon.CATALOG_LIVE], catalogItems[SportsAddon.CATALOG_UPCOMING]).flatten()
-            }
-            var found: MetaPreview? = event.findStream(loaded) { it.name }
-            if (found == null) {
-                userPlaylistRepository.findFixtureChannel(event, System.currentTimeMillis())?.let { (playlist, channel) ->
-                    onPlayChannel(playlist, channel)
-                    return@launch
-                }
-                val current = addon
-                val query = event.home.nameKeys().firstOrNull() ?: event.home.shortName
-                for (catalogId in listOf(SportsAddon.CATALOG_LIVE, SportsAddon.CATALOG_UPCOMING)) {
-                    val catalog = current?.catalogs?.firstOrNull { it.id == catalogId } ?: continue
-                    val row = fetchCatalogRow(current, catalog, skip = 0, extraArgs = mapOf("search" to query)) ?: continue
-                    found = event.findStream(row.items) { it.name }
-                    if (found != null) break
-                }
-            }
-            onResult(found)
-        }
-    }
-
-    /**
-     * Asks the sports add-on's own stream endpoint (what the detail page uses) for a channel and
-     * returns its first playable HTTP stream, or null so the caller can open the detail page instead.
-     */
-    fun resolveChannelStream(preview: MetaPreview, onResult: (Stream?) -> Unit) {
-        scoreStreamJob?.cancel()
-        scoreStreamJob = viewModelScope.launch {
-            val current = addon
-            val stream = if (current == null) {
-                null
-            } else {
-                runCatching {
-                    (streamRepository.getStreamsFromAddon(current, preview.apiType, preview.id) as? NetworkResult.Success)
-                        ?.data
-                        ?.firstOrNull { !it.getStreamUrl().isNullOrBlank() }
-                }.getOrNull()
-            }
-            onResult(stream)
-        }
     }
 
     /** Shows only the 24/7 channels catalog. */
     fun selectLiveTv() {
         val state = _uiState.value
-        if (state.isLiveTvSelected) return
-        _uiState.update { it.copy(isLiveTvSelected = true, scores = emptyList()) }
+        if (state.isLiveTvSelected || !state.hasLiveTv) return
+        _uiState.update { it.copy(isLiveTvSelected = true) }
         if (!state.liveTv.loaded || state.liveTv.errorRes != null) loadLiveTv(reset = true)
     }
 
@@ -375,10 +275,7 @@ class SportsViewModel @Inject constructor(
                 addon = current,
                 catalog = catalog,
                 skip = skip,
-                extraArgs = buildMap {
-                    if (searching) put("search", query)
-                    _uiState.value.liveTv.category?.let { put("genre", it) }
-                }
+                extraArgs = if (searching) mapOf("search" to query) else emptyMap()
             )
             if (!isActive) return@launch
             if (row == null) {
@@ -426,11 +323,9 @@ class SportsViewModel @Inject constructor(
     /** Starts the ~60s Live Now refresh; call while the screen is visible. */
     fun onScreenVisible() {
         if (liveRefreshJob?.isActive == true) return
-        loadScores(forceRefresh = false)
         liveRefreshJob = viewModelScope.launch {
             while (true) {
                 delay(LIVE_REFRESH_INTERVAL_MS)
-                loadScores(forceRefresh = true)
                 val current = addon ?: continue
                 val liveCatalog = current.catalogs.firstOrNull { it.id == SportsAddon.CATALOG_LIVE } ?: continue
                 val fresh = fetchCatalog(current, liveCatalog) ?: continue
@@ -618,7 +513,6 @@ class SportsViewModel @Inject constructor(
         private const val LIVE_REFRESH_INTERVAL_MS = 60_000L
         private const val MAX_PARALLEL_CATALOG_REQUESTS = 4
         private const val LIVE_TV_SEARCH_DEBOUNCE_MS = 400L
-        private const val MAX_SCORES = 30
         private val LIVE_PREFIX = Regex("""(?i)^\s*\S*\s*LIVE\s*:\s*""")
         private val NON_SPORT_SUFFIXES = setOf("live", "upcoming", "networks")
 
