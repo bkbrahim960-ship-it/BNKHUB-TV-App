@@ -60,9 +60,13 @@ import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import com.nuvio.tv.R
+import com.nuvio.tv.data.music.Lyrics
 import com.nuvio.tv.data.music.MusicCatalog
 import com.nuvio.tv.data.music.MusicItem
 import com.nuvio.tv.data.music.MusicMood
+import com.nuvio.tv.data.music.MusicMoodGroup
+import com.nuvio.tv.data.music.MusicSearchType
+import com.nuvio.tv.data.music.youtubeVideoIdFrom
 import com.nuvio.tv.data.music.MusicPage
 import com.nuvio.tv.data.music.MusicPlaybackState
 import com.nuvio.tv.data.music.MusicPlayer
@@ -76,6 +80,21 @@ import com.nuvio.tv.ui.screens.collection.NuvioTextField
 import com.nuvio.tv.ui.theme.NuvioTheme
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+
+private enum class Discovery(val label: Int) {
+    Moods(R.string.music_moods),
+    Charts(R.string.music_charts),
+    NewReleases(R.string.music_new_releases),
+}
+
+private fun MusicSearchType.label() = when (this) {
+    MusicSearchType.All -> R.string.music_search_all
+    MusicSearchType.Songs -> R.string.music_songs
+    MusicSearchType.Videos -> R.string.music_search_videos
+    MusicSearchType.Albums -> R.string.music_search_albums
+    MusicSearchType.Artists -> R.string.music_search_artists
+    MusicSearchType.Playlists -> R.string.music_search_playlists
+}
 
 private sealed interface Load<out T> {
     data object Loading : Load<Nothing>
@@ -98,6 +117,15 @@ fun MusicScreen() {
     val playback by MusicPlayer.state.collectAsState()
     var query by remember { mutableStateOf("") }
     var submitted by remember { mutableStateOf("") }
+    var searchType by remember(submitted) { mutableStateOf(MusicSearchType.All) }
+    var searchReload by remember { mutableIntStateOf(0) }
+    var suggestions by remember { mutableStateOf<List<String>>(emptyList()) }
+    val pastedId = remember(query) { youtubeVideoIdFrom(query) }
+    var discovery by remember { mutableStateOf<Discovery?>(null) }
+    var discoveryReload by remember { mutableIntStateOf(0) }
+    var groups by remember { mutableStateOf<Load<List<MusicMoodGroup>>>(Load.Loading) }
+    var discoveryShelves by remember { mutableStateOf<Load<List<MusicShelf>>>(Load.Loading) }
+    var moodReload by remember { mutableIntStateOf(0) }
     var homeReload by remember { mutableIntStateOf(0) }
     var home by remember { mutableStateOf<Load<List<MusicShelf>>>(Load.Loading) }
     var results by remember { mutableStateOf<Load<List<MusicShelf>>>(Load.Loading) }
@@ -109,13 +137,29 @@ fun MusicScreen() {
     var selectedMood by remember { mutableStateOf<MusicMood?>(null) }
     var moodShelves by remember { mutableStateOf<Load<List<MusicShelf>>>(Load.Loading) }
 
+    BackHandler(enabled = pages.isEmpty() && selectedMood == null && discovery != null) { discovery = null }
     BackHandler(enabled = pages.isNotEmpty()) { pages.removeAt(pages.lastIndex) }
     BackHandler(enabled = pages.isEmpty() && selectedMood != null) { selectedMood = null }
 
     LaunchedEffect(Unit) {
         moodChips = runCatching { MusicCatalog.homeMoods() }.getOrDefault(emptyList())
     }
-    LaunchedEffect(selectedMood) {
+    LaunchedEffect(discovery, discoveryReload) {
+        when (discovery) {
+            Discovery.Moods -> {
+                groups = Load.Loading
+                groups = loadOrFail { MusicCatalog.moodGroups() }
+            }
+            Discovery.Charts, Discovery.NewReleases -> {
+                discoveryShelves = Load.Loading
+                discoveryShelves = loadOrFail {
+                    if (discovery == Discovery.Charts) MusicCatalog.charts() else MusicCatalog.newReleases()
+                }
+            }
+            null -> Unit
+        }
+    }
+    LaunchedEffect(selectedMood, moodReload) {
         val mood = selectedMood ?: return@LaunchedEffect
         moodShelves = Load.Loading
         moodShelves = loadOrFail { MusicCatalog.moodShelves(mood) }
@@ -124,18 +168,24 @@ fun MusicScreen() {
         home = Load.Loading
         home = loadOrFail { MusicCatalog.home(forceRefresh = homeReload > 0) }
     }
-    LaunchedEffect(submitted) {
+    LaunchedEffect(submitted, searchType, searchReload) {
         if (submitted.isBlank()) return@LaunchedEffect
         results = Load.Loading
-        results = loadOrFail { MusicCatalog.search(submitted) }
+        results = loadOrFail { MusicCatalog.search(submitted, searchType) }
     }
     LaunchedEffect(query) {
-        if (query.isBlank()) {
+        suggestions = emptyList()
+        if (query.isBlank() || pastedId != null) {
             submitted = ""
             return@LaunchedEffect
         }
         delay(600)
         submitted = query.trim()
+    }
+    LaunchedEffect(query, pastedId) {
+        if (query.isBlank() || pastedId != null) return@LaunchedEffect
+        delay(250)
+        suggestions = MusicCatalog.suggestions(query).filterNot { it.equals(query.trim(), ignoreCase = true) }
     }
     LaunchedEffect(openPage?.key, pageReload) {
         val item = openPage ?: return@LaunchedEffect
@@ -199,10 +249,53 @@ fun MusicScreen() {
         if (openPage == null && submitted.isBlank() && activeMood == null && moodChips.isNotEmpty()) {
             item(key = "mood-chips") { MoodChipsRow(moodChips, horizontal) { selectedMood = it } }
         }
+        val activeDiscovery = discovery
+        if (query.isNotBlank() && pastedId == null && suggestions.isNotEmpty()) {
+            item(key = "suggestions") {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = horizontal),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    items(suggestions.take(6)) { suggestion ->
+                        Button(onClick = { query = suggestion; submitted = suggestion }) { Text(suggestion) }
+                    }
+                }
+            }
+        }
+        if (openPage == null && query.isBlank() && activeMood == null && activeDiscovery == null) {
+            item(key = "discovery") {
+                Row(Modifier.padding(horizontal = horizontal), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Discovery.entries.forEach { section ->
+                        Button(onClick = { discovery = section }) { Text(stringResource(section.label)) }
+                    }
+                }
+            }
+        }
         when {
+            pastedId != null -> item(key = "paste") {
+                Button(
+                    modifier = Modifier.padding(horizontal = horizontal),
+                    onClick = { MusicPlayer.startRadio(MusicItem(id = pastedId, title = query.trim())) },
+                ) { Text(stringResource(R.string.music_paste_play)) }
+            }
             openPage != null -> pageContent(openPage, pageData, horizontal, openItem) { pageReload++ }
-            submitted.isNotBlank() -> shelvesContent(results, R.string.music_search_failed, horizontal, true, openItem) {
-                val q = submitted; submitted = ""; submitted = q
+            submitted.isNotBlank() -> {
+                item(key = "search-types") {
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = horizontal),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        items(MusicSearchType.entries) { type ->
+                            Button(onClick = { searchType = type }) {
+                                Text(
+                                    stringResource(type.label()),
+                                    fontWeight = if (searchType == type) FontWeight.Bold else FontWeight.Normal,
+                                )
+                            }
+                        }
+                    }
+                }
+                shelvesContent(results, R.string.music_search_failed, horizontal, true, openItem) { searchReload++ }
             }
             activeMood != null -> {
                 item(key = "mood-header") {
@@ -215,9 +308,36 @@ fun MusicScreen() {
                         modifier = Modifier.padding(horizontal = horizontal),
                     )
                 }
-                shelvesContent(moodShelves, R.string.music_home_failed, horizontal, true, openItem) {
-                    val m = activeMood; selectedMood = null; selectedMood = m
+                shelvesContent(moodShelves, R.string.music_home_failed, horizontal, true, openItem) { moodReload++ }
+            }
+            activeDiscovery == Discovery.Moods -> when (val data = groups) {
+                Load.Loading -> item(key = "moods-loading") {
+                    Text("…", modifier = Modifier.padding(horizontal = horizontal))
                 }
+                Load.Failed -> item(key = "moods-failed") {
+                    RetryBlock(stringResource(R.string.music_home_failed), horizontal) { discoveryReload++ }
+                }
+                is Load.Ready -> data.value.forEachIndexed { index, group ->
+                    item(key = "moods-$index") {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (group.title.isNotBlank()) {
+                                Text(group.title, modifier = Modifier.padding(horizontal = horizontal))
+                            }
+                            MoodChipsRow(group.moods, horizontal) { selectedMood = it }
+                        }
+                    }
+                }
+            }
+            activeDiscovery != null -> {
+                item(key = "discovery-title") {
+                    Text(
+                        stringResource(activeDiscovery.label),
+                        style = NuvioTheme.textStyles.sectionTitle,
+                        color = NuvioTheme.colors.TextPrimary,
+                        modifier = Modifier.padding(horizontal = horizontal),
+                    )
+                }
+                shelvesContent(discoveryShelves, R.string.music_home_failed, horizontal, true, openItem) { discoveryReload++ }
             }
             else -> shelvesContent(home, R.string.music_home_failed, horizontal, false, openItem) { homeReload++ }
         }
@@ -228,6 +348,13 @@ fun MusicScreen() {
 @Composable
 private fun NowPlaying(playback: MusicPlaybackState, modifier: Modifier) {
     val current = playback.current ?: return
+    var showLyrics by remember { mutableStateOf(false) }
+    var lyrics by remember(current.id) { mutableStateOf<Lyrics?>(null) }
+    LaunchedEffect(current.id, showLyrics) {
+        if (showLyrics && lyrics == null) {
+            lyrics = MusicCatalog.lyrics(current.title, current.artistLine, current.duration)
+        }
+    }
     Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         // YouTube asks for an embedded player of at least 200 by 200 pixels.
         Box(
@@ -300,6 +427,17 @@ private fun NowPlaying(playback: MusicPlaybackState, modifier: Modifier) {
                 IconButton(onClick = MusicPlayer::stop) {
                     Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.music_stop))
                 }
+            }
+            Button(onClick = { showLyrics = !showLyrics }) { Text(stringResource(R.string.music_lyrics)) }
+            if (showLyrics) {
+                val trackLyrics = lyrics
+                val line = when {
+                    trackLyrics == null -> "…"
+                    trackLyrics.isEmpty -> stringResource(R.string.music_lyrics_none)
+                    trackLyrics.isSynced -> trackLyrics.lines.lastOrNull { it.at <= playback.positionSeconds * 1000 }?.text.orEmpty()
+                    else -> trackLyrics.plain
+                }
+                Text(line, color = NuvioTheme.colors.TextPrimary, maxLines = 6, overflow = TextOverflow.Ellipsis)
             }
         }
     }

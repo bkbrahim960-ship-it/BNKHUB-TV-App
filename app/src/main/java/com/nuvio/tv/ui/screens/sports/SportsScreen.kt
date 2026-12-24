@@ -95,28 +95,9 @@ private const val RESTORE_ONLY_ATTEMPTS = 4
 @Composable
 fun SportsScreen(
     onNavigateToDetail: (itemId: String, itemType: String, addonBaseUrl: String?) -> Unit,
-    onPlayUserChannel: (com.nuvio.tv.data.sports.UserPlaylist, com.nuvio.tv.data.sports.UserIptvChannel) -> Unit = { _, _ -> },
-    viewModel: SportsViewModel = hiltViewModel(),
-    playlistsViewModel: UserPlaylistsViewModel = hiltViewModel()
+    viewModel: SportsViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val userPlaylists by playlistsViewModel.playlists.collectAsStateWithLifecycle()
-    val userPlaylistsState by playlistsViewModel.state.collectAsStateWithLifecycle()
-    var showMyPlaylists by rememberSaveable { mutableStateOf(false) }
-    var addPlaylistKind by remember { mutableStateOf<com.nuvio.tv.data.sports.UserPlaylist.Kind?>(null) }
-    LaunchedEffect(showMyPlaylists, userPlaylists) {
-        if (showMyPlaylists) playlistsViewModel.ensureLoaded()
-    }
-    addPlaylistKind?.let { kind ->
-        AddUserPlaylistDialog(
-            kind = kind,
-            onDismiss = { addPlaylistKind = null },
-            onSave = { name, url, server, username, password ->
-                playlistsViewModel.add(kind, name, url, server, username, password)
-                addPlaylistKind = null
-            },
-        )
-    }
     val recentlyWatched by viewModel.recentlyWatched.collectAsStateWithLifecycle()
     val favorites by viewModel.favorites.collectAsStateWithLifecycle()
     val favoriteIds = remember(favorites) { favorites.map { it.preview.id }.toSet() }
@@ -377,30 +358,6 @@ fun SportsScreen(
                 liveTvContent(
                     state = uiState.liveTv,
                     searchSupported = uiState.liveTvSearchSupported,
-                    onCategorySelected = { category ->
-                        showMyPlaylists = false
-                        viewModel.selectLiveTvCategory(category)
-                    },
-                    myPlaylistsSelected = showMyPlaylists,
-                    onMyPlaylistsSelected = { showMyPlaylists = true },
-                    customContent = if (!showMyPlaylists) null else ({
-                        userPlaylistsContent(
-                            playlists = userPlaylists,
-                            state = userPlaylistsState,
-                            columns = channelColumns,
-                            horizontalPadding = horizontalPadding,
-                            gap = gap,
-                            requesterFor = ::requesterFor,
-                            onFocusKey = onFocusKey,
-                            onSelect = { playlistsViewModel.select(it) },
-                            onSelectGroup = playlistsViewModel::selectGroup,
-                            onAdd = { addPlaylistKind = it },
-                            onRemove = playlistsViewModel::remove,
-                            onRetry = { userPlaylistsState.selectedId?.let { playlistsViewModel.select(it, forceRefresh = true) } },
-                            onChannelFocused = playlistsViewModel::loadGuide,
-                            onPlay = onPlayUserChannel,
-                        )
-                    }),
                     columns = channelColumns,
                     favoriteIds = favoriteIds,
                     onToggleFavorite = viewModel::toggleFavorite,
@@ -416,27 +373,6 @@ fun SportsScreen(
                     }
                 )
             } else {
-                if (uiState.scores.isNotEmpty()) {
-                    item(key = "sports_scores", contentType = "scores") {
-                        val context = androidx.compose.ui.platform.LocalContext.current
-                        val noStream = stringResource(R.string.sports_score_no_stream)
-                        SportsScoresRow(
-                            events = uiState.scores,
-                            horizontalPadding = horizontalPadding,
-                            requesterFor = ::requesterFor,
-                            onFocusKey = onFocusKey,
-                            onEventClick = { event ->
-                                viewModel.findStreamFor(event) { item ->
-                                    if (item != null) {
-                                        onNavigateToDetail(item.id, item.apiType, SportsAddon.BASE_URL)
-                                    } else {
-                                        android.widget.Toast.makeText(context, noStream, android.widget.Toast.LENGTH_LONG).show()
-                                    }
-                                }
-                            }
-                        )
-                    }
-                }
                 val errorRes = uiState.errorRes
                 when {
                     uiState.rows.isEmpty() && errorRes != null -> item(key = "sports_error", contentType = "state") {
@@ -506,10 +442,6 @@ private fun channelCardWidth(shape: PosterShape?): Dp {
 private fun androidx.compose.foundation.lazy.LazyListScope.liveTvContent(
     state: LiveTvState,
     searchSupported: Boolean,
-    onCategorySelected: (String?) -> Unit,
-    myPlaylistsSelected: Boolean,
-    onMyPlaylistsSelected: () -> Unit,
-    customContent: (androidx.compose.foundation.lazy.LazyListScope.() -> Unit)?,
     columns: Int,
     favoriteIds: Set<String>,
     onToggleFavorite: (SportsCardModel) -> Unit,
@@ -522,7 +454,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.liveTvContent(
     onLoadMore: () -> Unit,
     onItemClick: (SportsCardModel) -> Unit
 ) {
-    if (!myPlaylistsSelected) item(key = "live_tv_search", contentType = "search") {
+    item(key = "live_tv_search", contentType = "search") {
         NuvioTextField(
             value = state.query,
             onValueChange = onQueryChange,
@@ -535,45 +467,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.liveTvContent(
                 .fillMaxWidth()
         )
     }
-    run {
-        item(key = "live_tv_categories", contentType = "categories") {
-            LazyRow(
-                modifier = Modifier.fillMaxWidth().focusRestorer(),
-                contentPadding = PaddingValues(horizontal = horizontalPadding),
-                horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.sm)
-            ) {
-                item(key = "category_all") {
-                    SettingsTopBarTab(
-                        title = stringResource(R.string.sports_live_tv_all_channels),
-                        isSelected = !myPlaylistsSelected && state.category == null,
-                        onClick = { onCategorySelected(null) },
-                        modifier = Modifier.chipFocus("category|all", requesterFor, onFocusKey)
-                    )
-                }
-                item(key = "category_my_playlists") {
-                    SettingsTopBarTab(
-                        title = stringResource(R.string.sports_live_tv_my_playlists),
-                        isSelected = myPlaylistsSelected,
-                        onClick = onMyPlaylistsSelected,
-                        modifier = Modifier.chipFocus("category|my_playlists", requesterFor, onFocusKey)
-                    )
-                }
-                items(state.categories, key = { "category_$it" }) { category ->
-                    SettingsTopBarTab(
-                        title = category,
-                        isSelected = !myPlaylistsSelected && state.category == category,
-                        onClick = { onCategorySelected(category) },
-                        modifier = Modifier.chipFocus("category|$category", requesterFor, onFocusKey)
-                    )
-                }
-            }
-        }
-    }
 
-    if (customContent != null) {
-        customContent()
-        return
-    }
     val errorRes = state.errorRes
     when {
         state.items.isEmpty() && errorRes != null -> item(key = "live_tv_error", contentType = "state") {

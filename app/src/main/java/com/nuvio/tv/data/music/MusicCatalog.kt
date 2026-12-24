@@ -92,6 +92,27 @@ data class Lyrics(val lines: List<LyricLine> = emptyList(), val plain: String = 
 }
 
 @Serializable
+private data class LyricsResponse(val lyrics: CatalogLyrics? = null)
+
+@Serializable
+private data class CatalogLyrics(val synced: String? = null, val plain: String? = null) {
+    fun toLyrics(): Lyrics {
+        val lines = synced.orEmpty().lineSequence().flatMap { row ->
+            val timestamps = lyricTimestamp.findAll(row).toList()
+            val text = timestamps.lastOrNull()?.let { row.substring(it.range.last + 1).trim() }.orEmpty()
+            timestamps.asSequence().map { timestamp ->
+                val (minutes, seconds, fraction) = timestamp.destructured
+                val millis = fraction.padEnd(3, '0').toLong()
+                LyricLine((minutes.toLong() * 60 + seconds.toLong()) * 1000 + millis, text)
+            }
+        }.sortedBy { it.at }.toList()
+        return Lyrics(lines, plain.orEmpty())
+    }
+}
+
+private val lyricTimestamp = Regex("""\[(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?]""")
+
+@Serializable
 private data class SuggestResponse(val suggestions: List<String> = emptyList())
 
 @Serializable
@@ -101,6 +122,15 @@ private data class ShelvesResponse(val shelves: List<MusicShelf> = emptyList())
 private data class NextResponse(val items: List<MusicItem> = emptyList())
 
 internal val YOUTUBE_VIDEO_ID = Regex("^[\\w-]{11}$")
+
+internal enum class MusicSearchType(val apiValue: String) {
+    All("all"),
+    Songs("songs"),
+    Videos("videos"),
+    Albums("albums"),
+    Artists("artists"),
+    Playlists("playlists"),
+}
 
 class MusicCatalogException(message: String) : Exception(message)
 
@@ -130,10 +160,12 @@ object MusicCatalog {
             .also { homeCache = it }
     }
 
-    suspend fun search(query: String): List<MusicShelf> {
+    suspend fun search(query: String): List<MusicShelf> = search(query, MusicSearchType.All)
+
+    internal suspend fun search(query: String, type: MusicSearchType): List<MusicShelf> {
         val q = query.trim().take(100)
         if (q.isEmpty()) return emptyList()
-        return fetch("$BASE_URL/search?q=${encode(q)}&type=all") { json.decodeFromString<ShelvesResponse>(it).shelves }
+        return fetch("$BASE_URL/search?q=${encode(q)}&type=${type.apiValue}") { json.decodeFromString<ShelvesResponse>(it).shelves }
             .filterUsable()
     }
 
@@ -179,7 +211,7 @@ object MusicCatalog {
         val dur = if (durationSeconds != null && durationSeconds > 0) "&duration=$durationSeconds" else ""
         return try {
             fetch("$BASE_URL/lyrics?title=${encode(title)}&artist=${encode(artist)}$dur") {
-                json.decodeFromString<Lyrics>(it)
+                json.decodeFromString<LyricsResponse>(it).lyrics?.toLyrics() ?: Lyrics()
             }
         } catch (error: CancellationException) {
             throw error
