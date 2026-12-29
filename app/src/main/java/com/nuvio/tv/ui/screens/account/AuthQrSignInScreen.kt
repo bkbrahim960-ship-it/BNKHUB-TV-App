@@ -692,7 +692,7 @@ private fun AuthTermsAcknowledgement() {
             text = stringResource(R.string.auth_qr_terms_link),
             modifier = Modifier
                 .clickable {
-                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://nuvio.tv/terms")))
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://cinemaos.in/terms")))
                 }
                 .semantics { role = Role.Button },
             style = MaterialTheme.typography.bodyMedium.copy(

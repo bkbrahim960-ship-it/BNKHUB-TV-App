@@ -1,25 +1,16 @@
 package com.nuvio.tv.data.local
 
-import android.content.Context
-import androidx.datastore.core.DataStore
-import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
-import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
-import dagger.hilt.android.qualifiers.ApplicationContext
+import com.nuvio.tv.core.profile.ProfileManager
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import org.json.JSONArray
 import org.json.JSONObject
 import javax.inject.Inject
 import javax.inject.Singleton
-
-private val Context.recentSportsDataStore: DataStore<Preferences> by preferencesDataStore(
-    name = "recent_sports_store",
-    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() }
-)
 
 /** A live Sports item the user played, kept so it can be reopened from the Sports screen. */
 data class RecentSportsItem(
@@ -33,16 +24,22 @@ data class RecentSportsItem(
 )
 
 /** The last [MAX_ITEMS] live Sports items played, most recent first, de-duplicated by id. */
+@OptIn(ExperimentalCoroutinesApi::class)
 @Singleton
 class RecentSportsStore @Inject constructor(
-    @ApplicationContext private val context: Context
+    private val factory: ProfileDataStoreFactory,
+    private val profileManager: ProfileManager
 ) {
+    // Each profile has its own list; profile 1 keeps the file from before profiles were separated.
+    private fun store(profileId: Int = profileManager.activeProfileId.value) = factory.get(profileId, FEATURE)
+
     private val itemsKey = stringPreferencesKey("recent_items_json")
 
-    val items: Flow<List<RecentSportsItem>> = context.recentSportsDataStore.data.map { decode(it[itemsKey]) }
+    val items: Flow<List<RecentSportsItem>> =
+        profileManager.activeProfileId.flatMapLatest { pid -> store(pid).data }.map { decode(it[itemsKey]) }
 
     suspend fun record(item: RecentSportsItem) {
-        context.recentSportsDataStore.edit { prefs ->
+        store().edit { prefs ->
             val current = decode(prefs[itemsKey])
             val updated = (listOf(item) + current.filterNot { it.id.equals(item.id, ignoreCase = true) })
                 .take(MAX_ITEMS)
@@ -51,13 +48,13 @@ class RecentSportsStore @Inject constructor(
     }
 
     suspend fun remove(id: String) {
-        context.recentSportsDataStore.edit { prefs ->
+        store().edit { prefs ->
             prefs[itemsKey] = encode(decode(prefs[itemsKey]).filterNot { it.id.equals(id, ignoreCase = true) })
         }
     }
 
     suspend fun clear() {
-        context.recentSportsDataStore.edit { it.remove(itemsKey) }
+        store().edit { it.remove(itemsKey) }
     }
 
     private fun encode(list: List<RecentSportsItem>): String = JSONArray().also { array ->
@@ -96,6 +93,7 @@ class RecentSportsStore @Inject constructor(
     }
 
     companion object {
+        private const val FEATURE = "recent_sports_store"
         const val MAX_ITEMS = 20
     }
 }

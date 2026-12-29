@@ -125,6 +125,8 @@ internal class SourceRowModel(
     val specs: List<SourceSpec>,
     /** "4.2 GB · Plugin name", or null. */
     val detail: String?,
+    val size: String? = null,
+    val plugin: String? = null,
     val sizeBytes: Long = 0L,
     /** Normalised audio languages ('English', 'Hindi'...), empty when unknown. */
     val languages: List<String> = emptyList(),
@@ -175,6 +177,8 @@ internal fun buildSourceRows(streams: List<Stream>): List<SourceRowModel> {
             languages = audio.languages,
             audioKind = audio.kind,
             detail = listOfNotNull(parsed.size, plugin).joinToString(" · ").ifEmpty { null },
+            size = parsed.size,
+            plugin = plugin,
             sizeBytes = parsed.sizeBytes
         )
     }
@@ -186,10 +190,13 @@ internal fun groupSourceRows(
     rows: List<SourceRowModel>,
     filter: SourceFormatFilter,
     currentProvider: String?,
-    language: String? = null
+    language: String? = null,
+    /** A [qualityBucket], or null for every quality. */
+    quality: Int? = null
 ): List<SourceProviderModel> {
     val byLang = if (language == null) rows else rows.filter { language in it.languages }
-    val kept = if (filter == SourceFormatFilter.ALL) byLang else byLang.filter { r ->
+    val byQuality = if (quality == null) byLang else byLang.filter { qualityBucket(it.quality) == quality }
+    val kept = if (filter == SourceFormatFilter.ALL) byQuality else byQuality.filter { r ->
         when (filter) {
             SourceFormatFilter.ALL -> true
             SourceFormatFilter.HD -> r.quality >= 1080
@@ -226,6 +233,10 @@ internal fun qualityBucket(q: Int): Int = when {
     q > 0 -> 360
     else -> 0
 }
+
+/** The qualities the loaded links have, best first; "Auto" (0) last. */
+internal fun presentQualityBuckets(rows: List<SourceRowModel>): List<Int> =
+    rows.mapTo(HashSet()) { qualityBucket(it.quality) }.sortedDescending()
 
 /** Short tile label for a [qualityBucket]. */
 internal fun qualityBucketShortLabel(bucket: Int): String = when (bucket) {

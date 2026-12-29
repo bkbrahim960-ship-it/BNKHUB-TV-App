@@ -30,7 +30,7 @@ class MoviesDriveScraper(private val http: CinemaHttp) : CinemaScraper {
         if (!Regex("^\\d+$").matches(req.tmdbId)) return emptyList()
         val brief = http.tmdbBrief(if (req.isMovie) "movie" else "tv", req.tmdbId)
         if (brief.title.isBlank()) return emptyList()
-        val base = domains.candidates("moviesdrive", "https://new6.moviesdrive.cyou").firstOrNull() ?: return emptyList()
+        val base = domains.candidates("moviesdrive", "https://new7.moviesdrive.cyou").firstOrNull() ?: return emptyList()
 
         val posts = ArrayList<String>()
         if (req.isMovie) {

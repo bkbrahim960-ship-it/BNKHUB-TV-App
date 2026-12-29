@@ -701,7 +701,7 @@ class PartyRepository @Inject constructor(
             maxMembers = info.maxMembers,
             connected = false,
             hostOnly = info.hostOnly,
-            inviteLink = if (serverConfiguration.isCustom) "cinemaos://party/${info.code}" else "https://nuvio.tv/party/${info.code}",
+            inviteLink = if (serverConfiguration.isCustom) "cinemaos://party/${info.code}" else "https://cinemaos.in/party/${info.code}",
         )
     }
 

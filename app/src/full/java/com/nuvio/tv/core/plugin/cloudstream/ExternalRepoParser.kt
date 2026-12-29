@@ -43,6 +43,7 @@ class ExternalRepoParser @Inject constructor(
         .connectTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
         .readTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
         .followRedirects(true)
+        .followSslRedirects(false)
         .build()
 
     private val repoManifestAdapter = moshi.adapter(ExternalRepoManifest::class.java)
@@ -54,6 +55,8 @@ class ExternalRepoParser @Inject constructor(
      * Returns null if the content doesn't match any known external format.
      */
     suspend fun tryParse(url: String): ExternalRepoParseResult? = withContext(Dispatchers.IO) {
+        // The list names the code to download, so it has to come over https as well.
+        if (!url.startsWith("https://", ignoreCase = true)) return@withContext null
         val body = fetchBody(url) ?: return@withContext null
         val trimmed = body.trim()
 
@@ -104,6 +107,7 @@ class ExternalRepoParser @Inject constructor(
     }
 
     private suspend fun fetchPluginList(url: String): List<ExternalPluginEntry>? = withContext(Dispatchers.IO) {
+        if (!url.startsWith("https://", ignoreCase = true)) return@withContext null
         val body = fetchBody(url) ?: return@withContext null
         try {
             pluginListAdapter.fromJson(body.trim())

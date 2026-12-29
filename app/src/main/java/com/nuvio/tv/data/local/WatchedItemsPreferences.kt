@@ -377,29 +377,6 @@ class WatchedItemsPreferences @Inject constructor(
         decodeCaches.remove(profileId)
     }
 
-    /**
-     * [clearAll] for a change of watch progress source, except for the pending provider marks,
-     * which no source can bring back.
-     */
-    suspend fun clearAllKeepingPendingProviderMarks(profileId: Int = profileManager.activeProfileId.value) {
-        store(profileId).edit { preferences ->
-            val pending = pendingMarksStillWatched(preferences)
-            val keptKeys = pending.mapTo(HashSet()) { contentId -> buildWatchedKey(contentId, null, null) }
-            val kept = preferences[watchedItemsKey].orEmpty()
-                .filterTo(linkedSetOf()) { json -> extractWatchedItemKey(json) in keptKeys }
-            if (kept.isEmpty()) {
-                preferences.remove(watchedItemsKey)
-                preferences.remove(pendingProviderMarksKey)
-            } else {
-                preferences[watchedItemsKey] = kept
-                preferences[pendingProviderMarksKey] = pending
-            }
-            preferences.remove(deltaCursorKey)
-            preferences.remove(deltaInitializedKey)
-        }
-        decodeCaches.remove(profileId)
-    }
-
     private fun watchedItemKey(item: WatchedItem): String =
         buildWatchedKey(item.contentId, item.season, item.episode)
 

@@ -1,5 +1,14 @@
 package com.nuvio.tv.ui.components
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.AbsoluteAlignment
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
@@ -27,6 +36,7 @@ import androidx.tv.material3.Icon as M3Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -77,6 +87,11 @@ data class CinemaTopBarItem(
     val iconRes: Int? = null
 )
 
+/** Route of the Browse item, which opens a dropdown instead of a page. */
+const val CINEMA_BROWSE_ROUTE = "__browse"
+
+private val BrowseMenuWidth = 220.dp
+
 private val NavSpec = tween<Float>(320, easing = FastOutSlowInEasing)
 
 /**
@@ -97,10 +112,42 @@ fun CinemaTopBar(
     hazeState: HazeState? = null,
     profileName: String? = null,
     onProfileClick: (() -> Unit)? = null,
+    menuItems: List<CinemaTopBarItem> = emptyList(),
+    selectedMenuRoute: String? = null,
     modifier: Modifier = Modifier
 ) {
     val focusManager = LocalFocusManager.current
     var barFocused by remember { mutableStateOf(false) }
+    // The dropdown is open while Browse or one of its rows has focus, unless it was dismissed.
+    var browseFocused by remember { mutableStateOf(false) }
+    var menuFocused by remember { mutableStateOf(false) }
+    var menuDismissed by remember { mutableStateOf(false) }
+    var focusMenuWhenOpen by remember { mutableStateOf(false) }
+    val menuOpen = !menuDismissed && (browseFocused || menuFocused)
+    val menuRequesters = remember(menuItems.map { it.route }) { menuItems.map { FocusRequester() } }
+    val browseRequester = focusRequesters[CINEMA_BROWSE_ROUTE]
+    var containerCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    var browseCenterX by remember { mutableFloatStateOf(0f) }
+
+    fun focusMenu() {
+        val index = menuItems.indexOfFirst { it.route == selectedMenuRoute }.coerceAtLeast(0)
+        runCatching { menuRequesters.getOrNull(index)?.requestFocus() }
+    }
+
+    fun closeMenu() {
+        runCatching { browseRequester?.requestFocus() }
+        menuDismissed = true
+        menuFocused = false
+    }
+
+    LaunchedEffect(menuOpen, focusMenuWhenOpen) {
+        if (menuOpen && focusMenuWhenOpen) {
+            focusMenuWhenOpen = false
+            focusMenu()
+        }
+    }
+    BackHandler(enabled = menuFocused) { closeMenu() }
+
     var now by remember { mutableStateOf(java.util.Date()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -126,9 +173,15 @@ fun CinemaTopBar(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(96.dp)
             .padding(horizontal = 48.dp)
             .padding(top = 18.dp)
+            .onGloballyPositioned { containerCoordinates = it }
+            .onFocusChanged {
+                barFocused = it.hasFocus
+                if (!it.hasFocus) menuFocused = false
+                onBarFocusChanged(it.hasFocus)
+            }
+            .focusGroup()
     ) {
         Box(
             modifier = Modifier
@@ -160,15 +213,18 @@ fun CinemaTopBar(
                     .selectableGroup()
                     .focusProperties {
                         // Coming back up from content lands on the current page's nav item.
-                        enter = { selectedRoute?.let { focusRequesters[it] } ?: FocusRequester.Default }
+                        enter = {
+                            val target = if (menuFocused) CINEMA_BROWSE_ROUTE else selectedRoute
+                            target?.let { focusRequesters[it] } ?: FocusRequester.Default
+                        }
                     }
                     .focusGroup()
-                    .onFocusChanged {
-                        barFocused = it.hasFocus
-                        onBarFocusChanged(it.hasFocus)
-                    }
                     .onPreviewKeyEvent { e ->
                         if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionDown) {
+                            if (browseFocused && menuOpen) {
+                                focusMenu()
+                                return@onPreviewKeyEvent true
+                            }
                             val ok = contentFocusRequester != null &&
                                 runCatching { contentFocusRequester.requestFocus() }.getOrDefault(false)
                             if (!ok) focusManager.moveFocus(FocusDirection.Down)
@@ -180,12 +236,38 @@ fun CinemaTopBar(
             ) {
                 items.forEach { item ->
                     val requester = focusRequesters[item.route]
+                    val isBrowse = item.route == CINEMA_BROWSE_ROUTE
+                    var pillModifier: Modifier = Modifier
+                    if (requester != null) pillModifier = pillModifier.focusRequester(requester)
+                    if (isBrowse) {
+                        pillModifier = pillModifier
+                            .onGloballyPositioned { pill ->
+                                val container = containerCoordinates?.takeIf { it.isAttached }
+                                if (container != null) {
+                                    browseCenterX = container.localPositionOf(pill, Offset.Zero).x +
+                                        pill.size.width / 2f
+                                }
+                            }
+                            .onFocusChanged {
+                                browseFocused = it.isFocused
+                                if (!it.isFocused) menuDismissed = false
+                            }
+                    }
                     CinemaTopBarPill(
                         item = item,
                         selected = item.route == selectedRoute,
                         expanded = barFocused,
-                        onClick = { onItemClick(item.route) },
-                        modifier = if (requester != null) Modifier.focusRequester(requester) else Modifier
+                        onClick = {
+                            if (!isBrowse) {
+                                onItemClick(item.route)
+                            } else if (menuOpen) {
+                                focusMenu()
+                            } else {
+                                menuDismissed = false
+                                focusMenuWhenOpen = true
+                            }
+                        },
+                        modifier = pillModifier
                     )
                 }
                 if (!profileName.isNullOrBlank() && onProfileClick != null) {
@@ -194,6 +276,59 @@ fun CinemaTopBar(
                         selected = false,
                         expanded = barFocused,
                         onClick = onProfileClick
+                    )
+                }
+            }
+        }
+        if (menuOpen && menuItems.isNotEmpty()) {
+            Column(
+                modifier = Modifier
+                    .align(AbsoluteAlignment.TopLeft)
+                    .absoluteOffset {
+                        // Centred under the Browse item, which moves as the labels expand.
+                        val x = browseCenterX - BrowseMenuWidth.toPx() / 2f
+                        IntOffset(x.toInt().coerceAtLeast(0), 60.dp.roundToPx())
+                    }
+                    .width(BrowseMenuWidth)
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(Color(0xFF1C1C1E).copy(alpha = 0.96f))
+                    .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(22.dp))
+                    .padding(8.dp)
+                    .onFocusChanged { menuFocused = it.hasFocus }
+                    .focusGroup()
+                    .onPreviewKeyEvent { e ->
+                        val side = when (e.key) {
+                            Key.DirectionLeft -> FocusDirection.Left
+                            Key.DirectionRight -> FocusDirection.Right
+                            else -> null
+                        }
+                        if (side != null && e.type == KeyEventType.KeyDown) {
+                            // Leave the dropdown sideways to the item next to Browse.
+                            runCatching { browseRequester?.requestFocus() }
+                            menuFocused = false
+                            focusManager.moveFocus(side)
+                        }
+                        side != null
+                    },
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                menuItems.forEachIndexed { index, item ->
+                    CinemaTopBarPill(
+                        item = item,
+                        selected = item.route == selectedMenuRoute,
+                        expanded = true,
+                        onClick = {
+                            closeMenu()
+                            onItemClick(item.route)
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .focusRequester(menuRequesters[index])
+                            .focusProperties {
+                                up = menuRequesters.getOrNull(index - 1)
+                                    ?: browseRequester ?: FocusRequester.Default
+                                down = menuRequesters.getOrNull(index + 1) ?: FocusRequester.Cancel
+                            }
                     )
                 }
             }

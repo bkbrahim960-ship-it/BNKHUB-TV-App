@@ -8,7 +8,8 @@ permissions:
 
 concurrency:
   group: build-apk-${{ github.ref }}
-  cancel-in-progress: true
+  # A cancelled run can leave a half-made release behind.
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -35,12 +36,15 @@ jobs:
           SIMKL_CLIENT_ID: ${{ secrets.SIMKL_CLIENT_ID }}
           MDBLIST_CLIENT_ID: ${{ secrets.MDBLIST_CLIENT_ID }}
           INTRODB_API_URL: ${{ secrets.INTRODB_API_URL }}
+          CINEMAOS_MANIFEST_URL: ${{ secrets.CINEMAOS_MANIFEST_URL }}
+          SPORTS_ADDON_URL: ${{ secrets.SPORTS_ADDON_URL }}
+          SPORTS_BRIDGE_ADDON_URL: ${{ secrets.SPORTS_BRIDGE_ADDON_URL }}
         run: |
           : > local.properties
           : > local.dev.properties
           for f in local.properties local.dev.properties; do
             echo "TMDB_API_KEY=$TMDB_API_KEY" >> "$f"
-            for name in TRAKT_CLIENT_ID SIMKL_CLIENT_ID MDBLIST_CLIENT_ID INTRODB_API_URL; do
+            for name in TRAKT_CLIENT_ID SIMKL_CLIENT_ID MDBLIST_CLIENT_ID INTRODB_API_URL CINEMAOS_MANIFEST_URL SPORTS_ADDON_URL SPORTS_BRIDGE_ADDON_URL; do
               value="${!name}"
               if [ -n "$value" ]; then
                 echo "$name=$value" >> "$f"
@@ -78,6 +82,7 @@ jobs:
         run: |
           ./gradlew :app:testFullDebugUnitTest \
             --tests '*DirectDownloadPolicyTest' \
+            --tests '*CinemaSourceTest' \
             --tests '*AutoPlayProviderRankTest' \
             --tests '*TraktAuthServiceTest' \
             --tests '*AdaptiveStreamDownloadsTest' \
@@ -121,11 +126,26 @@ jobs:
             --tests '*WatchProgressMetadataRetryTest' \
             --tests '*WatchProgressRepositoryProfileIsolationTest' \
             --tests '*WatchProgressRepositoryProviderMarksTest' \
+            --tests '*MusicQueueTest' \
+            --tests '*TrackingSourcePendingMarksTest' \
+            --tests '*WatchedItemsPendingProviderMarksTest' \
             --max-workers=2 --stacktrace
 
       # release build: package com.cinemaos.app, so it installs as an update over the old CinemaOS app
       - name: Build fullRelease APK
         run: ./gradlew :app:assembleFullRelease -PappVersionCode=$VERSION_CODE -PappVersionName=$VERSION_NAME --max-workers=2 --stacktrace
+
+      - name: Move to the new signing key, once it is set up
+        env:
+          OLD_KEYSTORE_PASSWORD: ${{ secrets.NUVIO_RELEASE_STORE_PASSWORD }}
+          OLD_KEY_PASSWORD: ${{ secrets.NUVIO_RELEASE_KEY_PASSWORD || secrets.NUVIO_RELEASE_STORE_PASSWORD }}
+          OLD_KEY_ALIAS: ${{ secrets.NUVIO_RELEASE_KEY_ALIAS }}
+          NEW_KEYSTORE_BASE64: ${{ secrets.ANDROID_NEW_KEYSTORE_BASE64 }}
+          NEW_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_NEW_KEYSTORE_PASSWORD }}
+          NEW_KEY_ALIAS: ${{ secrets.ANDROID_NEW_KEY_ALIAS }}
+          NEW_KEY_PASSWORD: ${{ secrets.ANDROID_NEW_KEY_PASSWORD }}
+          NEW_KEY_LINEAGE_BASE64: ${{ secrets.ANDROID_NEW_KEY_LINEAGE_BASE64 }}
+        run: .github/scripts/rotate-signing-key.sh "$RUNNER_TEMP/release.jks" "$OLD_KEY_ALIAS" app/build/outputs/apk/full/release/*.apk
 
       # the old app's update prompt downloads the asset whose name contains "universal"
       - name: Rename APKs

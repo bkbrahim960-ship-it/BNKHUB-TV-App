@@ -386,6 +386,7 @@ sealed class PlayerEvent {
     data object OnToggleAlwaysShowSubtitles : PlayerEvent()
     data object OnCycleSecondarySubtitle : PlayerEvent()
     data class OnSelectAddonSubtitle(val subtitle: Subtitle) : PlayerEvent()
+    data class OnSubtitleImported(val subtitle: Subtitle) : PlayerEvent()
     data class OnSetPlaybackSpeed(val speed: Float) : PlayerEvent()
     data class OnSetSleepTimer(val minutes: Int) : PlayerEvent()
     data object OnToggleControls : PlayerEvent()

@@ -311,15 +311,28 @@ class AddonRepositoryImpl(
             .flowOn(dispatcher)
             .stateIn(syncScope, SharingStarted.Eagerly, null)
 
+    /** The second built-in add-on, hidden the same way; it only serves channels, events and streams. */
+    private val sportsBridgeFlow: kotlinx.coroutines.flow.StateFlow<Addon?> =
+        manifestCacheRevision
+            .map {
+                SportsAddon.BRIDGE_MANIFEST_URL
+                    ?.let { getCachedManifest(canonicalizeUrl(it)) }
+                    ?.let(SportsAddon::brandNeutral)
+            }
+            .distinctUntilChanged()
+            .flowOn(dispatcher)
+            .stateIn(syncScope, SharingStarted.Eagerly, null)
+
     private val playbackAddonsFlow: kotlinx.coroutines.flow.StateFlow<List<Addon>> =
-        combine(installedAddonsFlow, sportsAddonFlow) { installed, sports ->
-            if (sports == null) installed else installed + sports
+        combine(installedAddonsFlow, sportsAddonFlow, sportsBridgeFlow) { installed, sports, bridge ->
+            installed + listOfNotNull(sports, bridge)
         }.stateIn(syncScope, SharingStarted.Eagerly, emptyList())
 
     init {
         // Built-in addon: refresh its manifest once per process through the normal manifest
         // client/cache. A failure leaves the disk-cached manifest (if any) in place.
         syncScope.launch { fetchAddon(SportsAddon.MANIFEST_URL) }
+        SportsAddon.BRIDGE_MANIFEST_URL?.let { url -> syncScope.launch { fetchAddon(url) } }
     }
 
     override fun getPlaybackAddons(): Flow<List<Addon>> = playbackAddonsFlow

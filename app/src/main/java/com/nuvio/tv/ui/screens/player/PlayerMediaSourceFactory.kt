@@ -132,11 +132,12 @@ internal class PlayerMediaSourceFactory(private val context: Context) {
     // OkHttp client used only by the opt-in parallel-connections path.
     // Many piece sockets at once: each keeps the kernel's own window, so they cannot pile up big receive buffers.
     private val playbackHttpClient by lazy {
-        PlayerPlaybackNetworking.playbackHttpClient.newBuilder()
+        val http1Client = PlayerPlaybackNetworking.playbackHttpClient.newBuilder()
             .socketFactory(NoDelaySocketFactory)
             .cookieJar(NuvioApplication.extensionCookieJar)
             .let { NuvioExoPlayerPerformanceHelper.applyNetworkOptimizations(it) }
             .build()
+        PlayerPlaybackNetworking.withHttp2On426Fallback(http1Client)
     }
 
     private fun computePrefetchDepthChunks(
@@ -268,6 +269,12 @@ internal class PlayerMediaSourceFactory(private val context: Context) {
             )
         } else if (isLoopbackUrl(url)) {
             PlayerPlaybackNetworking.createHttpDataSourceFactory(sanitizedHeaders, useLongReadTimeout = true)
+        } else if (!isHls && !isDash && RedirectPinningDataSource.isHttpUrl(url)) {
+            RedirectPinningDataSource.Factory(
+                upstream = httpDataSourceFactory,
+                requestedUrl = url,
+                requestHeaders = sanitizedHeaders
+            )
         } else {
             httpDataSourceFactory
         }
@@ -579,9 +586,35 @@ internal class PlayerMediaSourceFactory(private val context: Context) {
                 val value = (rawValue as? String)?.trim().orEmpty()
                 if (key.isEmpty() || value.isEmpty()) return@forEach
                 if (key.equals("Range", ignoreCase = true)) return@forEach
-                sanitized[key] = value
+                if (!isValidHttpHeaderName(key)) return@forEach
+                val normalizedValue = if (!isValidHttpHeaderValue(value) &&
+                    (key.equals("Referer", ignoreCase = true) || key.equals("Origin", ignoreCase = true))
+                ) {
+                    value.toHttpUrlOrNull()?.toString() ?: return@forEach
+                } else {
+                    value
+                }
+                if (!isValidHttpHeaderValue(normalizedValue)) return@forEach
+                sanitized[key] = normalizedValue
             }
             return sanitized
+        }
+
+        private fun isValidHttpHeaderName(name: String): Boolean {
+            if (name.isEmpty()) return false
+            for (i in name.indices) {
+                val c = name[i]
+                if (c !in '\u0021'..'\u007e') return false
+            }
+            return true
+        }
+
+        private fun isValidHttpHeaderValue(value: String): Boolean {
+            for (i in value.indices) {
+                val c = value[i]
+                if (c != '\t' && c !in '\u0020'..'\u007e') return false
+            }
+            return true
         }
 
         fun normalizePlaybackRequest(
@@ -1230,7 +1263,12 @@ private class PlayerLoadErrorHandlingPolicy : DefaultLoadErrorHandlingPolicy(6) 
         val httpException = loadErrorInfo.exception.findCause<androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException>()
         if (httpException != null) {
             val code = httpException.responseCode
-            if (code == 400 || code == 401 || code == 403 || code == 404 || code == 410) {
+            // A busy server says how long to wait; asking again sooner only extends the lock-out.
+            // Two waits, then the usual rules apply so source fallback can take over.
+            if ((code == 429 || code == 503) && loadErrorInfo.errorCount <= 2) {
+                busyServerDelayMs(httpException.headerFields)?.let { return it }
+            }
+            if (isPermanentHttpStatus(code)) {
                 return androidx.media3.common.C.TIME_UNSET
             }
         }
@@ -1243,6 +1281,14 @@ private class PlayerLoadErrorHandlingPolicy : DefaultLoadErrorHandlingPolicy(6) 
             }
         } else super.getRetryDelayMsFor(loadErrorInfo)
     }
+}
+
+/** The Retry-After of a busy server in milliseconds, capped at 30 s. Adapted from VyseTV (GPL-3.0). */
+internal fun busyServerDelayMs(headers: Map<String, List<String>>): Long? {
+    val value = headers.entries.firstOrNull { it.key.equals("Retry-After", ignoreCase = true) }
+        ?.value?.firstOrNull()
+    val seconds = value?.trim()?.toLongOrNull() ?: return null
+    return if (seconds > 0) minOf(seconds, 30L) * 1_000L else null
 }
 
 internal fun shouldPreferAlternativeHlsTrack(

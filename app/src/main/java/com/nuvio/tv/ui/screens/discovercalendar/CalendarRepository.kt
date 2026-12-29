@@ -113,7 +113,8 @@ class CalendarRepository @Inject constructor(
                 .thenBy { it.title.lowercase() }
         )
         monthCache.entries.removeAll { !fresh(it.value.at, MONTH_TTL_MS) }
-        monthCache[key] = Timed(entries, System.currentTimeMillis())
+        // An empty month usually means the requests failed, so ask again next time.
+        if (entries.isNotEmpty()) monthCache[key] = Timed(entries, System.currentTimeMillis())
         return entries
     }
 

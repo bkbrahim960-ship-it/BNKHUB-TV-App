@@ -1,5 +1,7 @@
 package com.nuvio.tv.domain.model
 
+import com.nuvio.tv.BuildConfig
+
 /**
  * The built-in live sports addon (Stremio protocol). It is always available for meta/stream
  * resolution through [com.nuvio.tv.domain.repository.AddonRepository.getPlaybackAddons], is never
@@ -9,10 +11,30 @@ package com.nuvio.tv.domain.model
  */
 object SportsAddon {
     /** The one place the addon's URL lives. */
-    const val MANIFEST_URL = "https://nuviosports.xyz/manifest.json"
+    private const val PUBLIC_MANIFEST_URL = "https://nuviosports.xyz/manifest.json"
+
+    /** Supplied at build time: configured add-on URLs carry personal codes and stay out of the repo. */
+    val MANIFEST_URL: String = BuildConfig.SPORTS_ADDON_URL.ifBlank { PUBLIC_MANIFEST_URL }
 
     /** [MANIFEST_URL] in the canonical form the addon repository keys manifests by. */
-    const val BASE_URL = "https://nuviosports.xyz"
+    val BASE_URL: String = baseOf(MANIFEST_URL)
+
+    /** The second built-in add-on (IPTV channels and events); null when the build has no URL for it. */
+    val BRIDGE_MANIFEST_URL: String? = BuildConfig.SPORTS_BRIDGE_ADDON_URL.takeIf { it.isNotBlank() }
+    val BRIDGE_BASE_URL: String? = BRIDGE_MANIFEST_URL?.let(::baseOf)
+    const val BRIDGE_ID_PREFIX = "cnc:"
+
+    /** Manifest URL without `/manifest.json`, keeping any query, as addon base URLs are stored. */
+    private fun baseOf(manifestUrl: String): String {
+        val path = manifestUrl.substringBefore('?').trimEnd('/').removeSuffix("/manifest.json")
+        val query = manifestUrl.substringAfter('?', "")
+        return if (query.isEmpty()) path else "$path?$query"
+    }
+
+    fun isBridgeUrl(url: String?): Boolean {
+        val base = BRIDGE_BASE_URL ?: return false
+        return url?.trim()?.startsWith(base.substringBefore('?'), ignoreCase = true) == true
+    }
 
     const val ADDON_ID = "community.nuvio.live-sports"
     const val ID_PREFIX = "nuvio_sport_"
@@ -27,19 +49,24 @@ object SportsAddon {
     const val CATALOG_REPLAYS = "nuvio_sports_replays"
     const val SPORT_CATALOG_PREFIX = "nuvio_sports_"
 
-    private val host: String = BASE_URL.substringAfter("://").lowercase()
+    private val host: String = BASE_URL.substringAfter("://").substringBefore('/').substringBefore('?').lowercase()
 
     fun isSportsAddon(addon: Addon): Boolean =
         addon.id.equals(ADDON_ID, ignoreCase = true) || isSportsAddonUrl(addon.baseUrl)
 
     fun isSportsAddonUrl(url: String?): Boolean {
+        if (isBridgeUrl(url)) return true
         if (url.isNullOrBlank()) return false
         val withoutScheme = url.trim().substringAfter("://").lowercase()
         val urlHost = withoutScheme.substringBefore('/').substringBefore('?')
         return urlHost == host
     }
 
-    fun isSportsItemId(id: String?): Boolean = id?.startsWith(ID_PREFIX, ignoreCase = true) == true
+    fun isSportsItemId(id: String?): Boolean =
+        id?.startsWith(ID_PREFIX, ignoreCase = true) == true || isBridgeItemId(id)
+
+    fun isBridgeItemId(id: String?): Boolean =
+        BRIDGE_BASE_URL != null && id?.startsWith(BRIDGE_ID_PREFIX, ignoreCase = true) == true
 
     // Item ids alone cannot tell a live event from a replay (replays use several id shapes), so
     // the Sports screen records which catalog each item came from. The player reads this to
@@ -47,7 +74,9 @@ object SportsAddon {
     private val liveItemIds: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
     private val replayItemIds: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
 
-    private fun itemKey(id: String): String = id.trim().substringBefore(':').lowercase()
+    // Bridge ids are "cnc:<payload>", so the part before ':' is the same for every item.
+    private fun itemKey(id: String): String =
+        if (isBridgeItemId(id)) id.trim() else id.trim().substringBefore(':').lowercase()
 
     /** True for catalogs whose items are VOD replays rather than live events or channels. */
     fun isReplayCatalog(catalogId: String): Boolean = catalogId.startsWith(CATALOG_REPLAYS)
@@ -149,17 +178,34 @@ object SportsAddon {
      */
     fun isNonMediaStream(stream: Stream): Boolean {
         val label = listOfNotNull(stream.name, stream.title, stream.description).joinToString(" ")
-        if (label.contains("support us", ignoreCase = true) || label.contains("donat", ignoreCase = true)) return true
+        if (label.contains("support us", ignoreCase = true) || label.contains("support the project", ignoreCase = true) ||
+            label.contains("donat", ignoreCase = true)
+        ) return true
         val urlHost = hostOf(stream.url)
         val externalHost = hostOf(stream.externalUrl)
         if (isDonationHost(urlHost) || isDonationHost(externalHost)) return true
         val urlPath = stream.url?.substringAfter("://")?.substringAfter('/', "")?.lowercase().orEmpty()
-        if (urlHost == host && (urlPath.startsWith("donate") || urlPath.startsWith("support"))) return true
+        if (urlHost == hostOf(MANIFEST_URL) && (urlPath.startsWith("donate") || urlPath.startsWith("support"))) return true
         val hasMedia = !stream.url.isNullOrBlank() || !stream.infoHash.isNullOrBlank() || !stream.ytId.isNullOrBlank()
-        return !hasMedia && externalHost == host
+        // A link that only opens a web page cannot be played in the app.
+        return !hasMedia && externalHost != null
     }
 
     /** Presents the built-in addon without its own name or logo anywhere in the UI. */
-    fun brandNeutral(addon: Addon): Addon =
-        addon.copy(name = DISPLAY_NAME, displayName = DISPLAY_NAME, logo = null, background = null, enabled = true)
+    fun brandNeutral(addon: Addon): Addon {
+        val neutral = addon.copy(
+            name = DISPLAY_NAME, displayName = DISPLAY_NAME, logo = null, background = null, enabled = true
+        )
+        if (!isBridgeUrl(addon.baseUrl)) return neutral
+        // The bridge also offers itself for every movie and series; the app uses it for Live TV only.
+        val prefixes = listOf(BRIDGE_ID_PREFIX)
+        return neutral.copy(
+            resources = neutral.resources
+                .filter { it.name != "subtitles" }
+                .map { it.copy(types = listOf(CATALOG_TYPE), idPrefixes = prefixes) },
+            types = neutral.types.filter { it.toApiString() == CATALOG_TYPE },
+            rawTypes = listOf(CATALOG_TYPE),
+            idPrefixes = prefixes
+        )
+    }
 }

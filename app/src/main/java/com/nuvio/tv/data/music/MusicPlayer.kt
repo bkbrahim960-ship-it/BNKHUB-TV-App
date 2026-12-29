@@ -60,6 +60,7 @@ object MusicPlayer {
     fun play(items: List<MusicItem>, startIndex: Int = 0) {
         val playable = items.filter { it.isPlayable }
         if (playable.isEmpty()) return
+        errorsInARow = 0
         val start = items.getOrNull(startIndex)?.let { chosen -> playable.indexOfFirst { it.key == chosen.key } }
             ?.takeIf { it >= 0 } ?: 0
         val previous = _state.value
@@ -105,12 +106,7 @@ object MusicPlayer {
 
     fun addNext(track: MusicItem) {
         if (!track.isPlayable) return
-        _state.update { s ->
-            val at = (s.index + 1).coerceIn(0, s.queue.size)
-            val queue = s.queue.filterNot { it.id == track.id }.toMutableList()
-            queue.add(at.coerceAtMost(queue.size), track)
-            s.copy(queue = queue, autoIds = s.autoIds - track.id, index = if (s.index < 0) 0 else s.index)
-        }
+        _state.update { it.withNext(track) }
         if (_state.value.current == null) playAt(0)
     }
 
@@ -162,6 +158,8 @@ object MusicPlayer {
             s.current?.let { load(it.id, s.positionSeconds) }
             return
         }
+        // A song picked while a video was open is still waiting to load.
+        pendingLoad?.let { return load(it, pendingStart) }
         MusicEngine.run("cmPlay()")
     }
 
@@ -186,6 +184,7 @@ object MusicPlayer {
     fun playAt(index: Int) {
         val s = _state.value
         if (index !in s.queue.indices) return
+        errorsInARow = 0
         _state.update { it.copy(index = index, status = MusicStatus.Loading, positionSeconds = 0.0, durationSeconds = 0.0, error = null) }
         load(s.queue[index].id)
     }
@@ -291,6 +290,7 @@ object MusicPlayer {
                     }
                 }
                 YT_PLAYING -> {
+                    errorsInARow = 0
                     if (videoActive) {
                         MusicEngine.run("cmPause()")
                         _state.update { it.copy(status = MusicStatus.Paused, heldForVideo = true) }
@@ -310,16 +310,23 @@ object MusicPlayer {
                 val code = obj["code"]?.jsonPrimitive?.intOrNull ?: -1
                 val current = _state.value.current
                 // YouTube's player sometimes reports a one-off playback error (5) after a pause;
-                // reloading the song where it stopped clears it. Try that once per song.
-                if (code == YT_HTML5_ERROR && current != null && retriedVideoId != current.id) {
+                // reloading the song where it stopped clears it. Try again only once the song has
+                // played on for a while, so a song that keeps failing at one spot doesn't loop.
+                val position = _state.value.positionSeconds
+                if (code == YT_HTML5_ERROR && current != null &&
+                    (retriedVideoId != current.id || position > retriedAtSeconds + RETRY_AGAIN_AFTER_SECONDS)
+                ) {
                     retriedVideoId = current.id
+                    retriedAtSeconds = position
                     Log.w(TAG, "YouTube player error 5, reloading the song once")
                     load(current.id, _state.value.positionSeconds)
                     return
                 }
                 _state.update { it.copy(status = MusicStatus.Error, error = MusicPlayerErrors.forCode(code)) }
                 Log.w(TAG, "YouTube player error $code")
-                if (_state.value.hasNext) next()
+                // Skip a song that won't play, but stop after a few so a whole queue isn't run through.
+                errorsInARow++
+                if (_state.value.hasNext && errorsInARow < MAX_ERRORS_IN_A_ROW) next()
             }
             "meta" -> {
                 val id = obj["id"]?.jsonPrimitive?.content.orEmpty()
@@ -349,7 +356,21 @@ object MusicPlayer {
     private const val YT_PAUSED = 2
     private const val YT_BUFFERING = 3
     private const val YT_HTML5_ERROR = 5
+    private const val MAX_ERRORS_IN_A_ROW = 4
+    private const val RETRY_AGAIN_AFTER_SECONDS = 30.0
     private var retriedVideoId: String? = null
+    private var retriedAtSeconds = 0.0
+    private var errorsInARow = 0
+}
+
+/** [track] moved or added to play right after the current song, which stays the current one. */
+internal fun MusicPlaybackState.withNext(track: MusicItem): MusicPlaybackState {
+    if (current?.id == track.id) return this
+    // Taking the song out from before the current one moves the current one up.
+    val at = index - queue.take(index.coerceAtLeast(0)).count { it.id == track.id }
+    val tracks = queue.filterNot { it.id == track.id }.toMutableList()
+    tracks.add((at + 1).coerceIn(0, tracks.size), track)
+    return copy(queue = tracks, autoIds = autoIds - track.id, index = at)
 }
 
 object MusicPlayerErrors {

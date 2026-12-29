@@ -6,6 +6,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nuvio.tv.data.local.LayoutPreferenceDataStore
+import com.nuvio.tv.data.local.ReleaseReminderStore
 import com.nuvio.tv.domain.model.LibraryEntry
 import com.nuvio.tv.domain.model.WatchProgress
 import com.nuvio.tv.domain.repository.LibraryRepository
@@ -36,7 +37,14 @@ data class CalendarUiState(
     val isLoading: Boolean = true,
     val hasSources: Boolean = true,
     val tmdbAvailable: Boolean = true,
-    val listView: Boolean = false,
+    /** The day-by-day list of what comes out next; the month grid is the other view. */
+    val listView: Boolean = true,
+    /** In the list: the titles the user follows, or everything else coming soon. */
+    val following: Boolean = true,
+    val upcoming: List<CalendarEntry> = emptyList(),
+    val isLoadingUpcoming: Boolean = true,
+    val canShowMore: Boolean = true,
+    val reminderKeys: Set<String> = emptySet(),
     /** "My shows": only series from the library / watchlist / Continue Watching. */
     val myShowsOnly: Boolean = false
 ) {
@@ -54,6 +62,7 @@ class CalendarViewModel @Inject constructor(
     libraryRepository: LibraryRepository,
     watchProgressRepository: WatchProgressRepository,
     private val savedStateHandle: SavedStateHandle,
+    private val reminderStore: ReleaseReminderStore,
     private val layoutPreferences: LayoutPreferenceDataStore
 ) : ViewModel() {
 
@@ -63,7 +72,8 @@ class CalendarViewModel @Inject constructor(
                 ?: YearMonth.now(),
             selectedDate = savedStateHandle.get<String>(KEY_DATE)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
                 ?: LocalDate.now(),
-            listView = savedStateHandle.get<Boolean>(KEY_LIST) ?: false,
+            listView = savedStateHandle.get<Boolean>(KEY_LIST) ?: true,
+            following = savedStateHandle.get<Boolean>(KEY_FOLLOWING) ?: true,
             myShowsOnly = savedStateHandle.get<Boolean>(KEY_MY_SHOWS) ?: false,
             tmdbAvailable = repository.isAvailable
         )
@@ -72,6 +82,56 @@ class CalendarViewModel @Inject constructor(
 
     private var sources: List<CalendarSource>? = null
     private var loadJob: Job? = null
+    private var upcomingJob: Job? = null
+    private var loadedUpcoming: List<CalendarEntry> = emptyList()
+    private var upcomingMonths = savedStateHandle.get<Int>(KEY_UPCOMING_MONTHS) ?: FIRST_UPCOMING_MONTHS
+
+    fun setFollowing(following: Boolean) {
+        savedStateHandle[KEY_FOLLOWING] = following
+        _uiState.update {
+            it.copy(following = following, upcoming = upcomingEntries(loadedUpcoming, LocalDate.now(), following))
+        }
+    }
+
+    fun showMoreUpcoming() {
+        if (upcomingMonths >= MAX_UPCOMING_MONTHS) return
+        upcomingMonths += 1
+        savedStateHandle[KEY_UPCOMING_MONTHS] = upcomingMonths
+        loadUpcoming()
+    }
+
+    fun toggleReminder(entry: CalendarEntry) {
+        viewModelScope.launch { reminderStore.toggle(entry.toReminder()) }
+    }
+
+    /** Loads the coming months one after the other, so the nearest releases show first. */
+    private fun loadUpcoming() {
+        val currentSources = sources ?: return
+        upcomingJob?.cancel()
+        _uiState.update { it.copy(isLoadingUpcoming = true, canShowMore = upcomingMonths < MAX_UPCOMING_MONTHS) }
+        upcomingJob = viewModelScope.launch {
+            val today = LocalDate.now()
+            val loaded = mutableListOf<CalendarEntry>()
+            for (offset in 0 until upcomingMonths) {
+                loaded += try {
+                    repository.loadMonth(YearMonth.from(today).plusMonths(offset.toLong()), currentSources)
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w("CalendarViewModel", "Upcoming releases load failed", e)
+                    emptyList()
+                }
+                // While months are loaded again, keep the longer list that is already on screen.
+                if (offset < upcomingMonths - 1 && loaded.size < loadedUpcoming.size) continue
+                loadedUpcoming = loaded.toList()
+                _uiState.update { it.copy(upcoming = upcomingEntries(loadedUpcoming, today, it.following)) }
+            }
+            _uiState.update { it.copy(isLoadingUpcoming = false) }
+        }
+    }
+
+    private fun loadShownView() = if (_uiState.value.listView) loadUpcoming() else load()
+
     fun setMyShowsOnly(enabled: Boolean) {
         savedStateHandle[KEY_MY_SHOWS] = enabled
         viewModelScope.launch { layoutPreferences.setCalendarMyShows(enabled) }
@@ -93,8 +153,13 @@ class CalendarViewModel @Inject constructor(
                 .collect { newSources ->
                     sources = newSources
                     _uiState.update { it.copy(hasSources = newSources.isNotEmpty()) }
-                    load()
+                    loadShownView()
                 }
+        }
+        viewModelScope.launch {
+            reminderStore.reminders.collect { reminders ->
+                _uiState.update { state -> state.copy(reminderKeys = reminders.map { it.key }.toSet()) }
+            }
         }
     }
 
@@ -117,6 +182,7 @@ class CalendarViewModel @Inject constructor(
         val list = !_uiState.value.listView
         savedStateHandle[KEY_LIST] = list
         _uiState.update { it.copy(listView = list) }
+        loadShownView()
     }
 
     private fun showMonth(month: YearMonth, select: LocalDate? = null) {
@@ -200,6 +266,10 @@ class CalendarViewModel @Inject constructor(
         const val KEY_DATE = "calendar_date"
         const val KEY_LIST = "calendar_list"
         const val KEY_MY_SHOWS = "calendar_my_shows"
+        const val KEY_FOLLOWING = "calendar_following"
+        const val KEY_UPCOMING_MONTHS = "calendar_upcoming_months"
+        const val FIRST_UPCOMING_MONTHS = 2
+        const val MAX_UPCOMING_MONTHS = 12
         const val SOURCE_DEBOUNCE_MS = 400L
         const val MAX_MOVIES = 150
     }

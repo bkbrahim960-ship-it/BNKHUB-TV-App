@@ -1,6 +1,8 @@
 package com.nuvio.tv.ui.screens.player
 
 import android.util.Log
+import com.nuvio.tv.core.player.ImportedSubtitles
+import com.nuvio.tv.core.util.withAppLocale
 import com.nuvio.tv.core.player.OpenSubtitlesHasher
 import androidx.media3.common.C
 import androidx.media3.common.Player
@@ -189,10 +191,11 @@ internal fun PlayerRuntimeController.fetchAddonSubtitles() {
 }
 
 private fun PlayerRuntimeController.publishStreamSidecarSubtitlesWithoutAddonFetch() {
-    if (streamSubtitles.isEmpty()) return
+    val subtitles = filterToVisibleAddonSubtitles(streamSubtitles)
+    if (subtitles.isEmpty()) return
     _uiState.update {
         it.copy(
-            addonSubtitles = filterToVisibleAddonSubtitles(streamSubtitles),
+            addonSubtitles = subtitles,
             isLoadingAddonSubtitles = false,
             addonSubtitlesError = null
         )
@@ -237,7 +240,23 @@ internal fun PlayerRuntimeController.withStreamSidecarSubtitles(addonSubtitles: 
     )
 }
 
+/** The movie or episode a subtitle file is imported for, so the next episode doesn't start with it. */
+internal val PlayerRuntimeController.importedSubtitleItemId: String
+    get() = "${currentVideoId ?: contentId}|${currentSeason ?: -1}|${currentEpisode ?: -1}"
+
+private fun PlayerRuntimeController.importedSubtitles(): List<Subtitle> =
+    ImportedSubtitles.get(context).forItem(
+        itemId = importedSubtitleItemId,
+        sourceName = context.withAppLocale().getString(com.nuvio.tv.R.string.subtitle_import_source)
+    )
+
+/** The files the user imported for this title, then the subtitles left by the language filter. */
 internal fun PlayerRuntimeController.filterToVisibleAddonSubtitles(
+    subtitles: List<Subtitle>
+): List<Subtitle> = importedSubtitles() +
+    filterByPreferredSubtitleLanguages(subtitles.filterNot(ImportedSubtitles::isImported))
+
+private fun PlayerRuntimeController.filterByPreferredSubtitleLanguages(
     subtitles: List<Subtitle>
 ): List<Subtitle> {
     val style = _uiState.value.subtitleStyle
@@ -764,6 +783,7 @@ internal fun PlayerRuntimeController.tryApplyPendingResumeProgress(player: Playe
     if (!player.isCurrentMediaItemSeekable || _playbackTimeline.value.isLive) {
         pendingResumeProgress = null
         _uiState.update { it.copy(pendingSeekPosition = null) }
+        releaseHeldPercentResumeFrame()
         return
     }
     val duration = player.duration
@@ -778,6 +798,13 @@ internal fun PlayerRuntimeController.tryApplyPendingResumeProgress(player: Playe
     }
     _uiState.update { it.copy(pendingSeekPosition = null) }
     pendingResumeProgress = null
+    if (target <= 0L) releaseHeldPercentResumeFrame()
+}
+
+private fun PlayerRuntimeController.releaseHeldPercentResumeFrame() {
+    val release = heldPercentResumeFrameRelease ?: return
+    heldPercentResumeFrameRelease = null
+    release()
 }
 
 internal fun PlayerRuntimeController.resolvePendingInitialResumePosition(): Long {
@@ -845,6 +872,19 @@ internal fun PlayerRuntimeController.retryCurrentStreamWithVc1TrackSelectionBypa
     scheduleDeferredPlayerReinitialize(fromPositionMs = fromPositionMs)
 }
 
+internal fun PlayerRuntimeController.retryCurrentStreamAfterFullBufferStall(fromPositionMs: Long, durationMs: Long) {
+    if (fromPositionMs > 0L) {
+        pendingResumeProgress = currentWatchProgress(
+            parentContentId = contentId.orEmpty(),
+            parentContentType = contentType.orEmpty(),
+            position = fromPositionMs,
+            duration = durationMs,
+            lastWatched = System.currentTimeMillis()
+        )
+    }
+    scheduleDeferredPlayerReinitialize(fromPositionMs = fromPositionMs, startPaused = userPausedManually)
+}
+
 internal fun PlayerRuntimeController.cancelFirstFrameWatchdog() {
     firstFrameWatchdogJob?.cancel()
     firstFrameWatchdogJob = null
@@ -858,8 +898,11 @@ internal fun PlayerRuntimeController.cancelStallWatchdog() {
 /** Tiny skip past the buffered edge to force Media3 to cancel the in-flight Range request. */
 private val STALL_WATCHDOG_SKIP_PAST_BUFFERED_MS = PlayerStallWatchdogPolicy.SKIP_PAST_BUFFERED_MS
 
-/** Re-seeks past the buffered edge when bufferedPosition stops advancing during buffering. */
-internal fun PlayerRuntimeController.maybeScheduleStallWatchdog() {
+/**
+ * Re-seeks past the buffered edge when bufferedPosition stops advancing during buffering, or
+ * rebuilds the player in place when the buffer is full and playback still does not start.
+ */
+internal fun PlayerRuntimeController.maybeScheduleStallWatchdog(isInitialLoad: Boolean = false) {
     if (stallWatchdogJob?.isActive == true) return
     val player = _exoPlayer ?: return
     if (player.playbackState != Player.STATE_BUFFERING) return
@@ -894,6 +937,10 @@ internal fun PlayerRuntimeController.maybeScheduleStallWatchdog() {
                         durationMs = livePlayer.duration,
                         stalledForMs = stalledForMs,
                         isInBackground = isInBackground,
+                        isLoading = livePlayer.isLoading,
+                        isInitialLoad = isInitialLoad,
+                        lastRebuildPositionMs = stallRebuildPositionMs
+                            .takeIf { stallRebuildStreamUrl == currentStreamUrl },
                     )
                 )
             ) {
@@ -939,6 +986,25 @@ internal fun PlayerRuntimeController.maybeScheduleStallWatchdog() {
                             "seeking past buffered edge to ${decision.targetMs} to break stuck request"
                     )
                     livePlayer.seekTo(decision.targetMs)
+                    return@launch
+                }
+                is PlayerStallWatchdogPolicy.Decision.RebuildPlayer -> {
+                    Log.w(
+                        PlayerRuntimeController.TAG,
+                        "STALL_WATCHDOG: buffer full at $bufferedNow but still STATE_BUFFERING after ${stalledForMs}ms " +
+                            "(playhead=${decision.positionMs}, decoder=$currentVideoDecoderName); rebuilding the player"
+                    )
+                    stallRebuildStreamUrl = currentStreamUrl
+                    stallRebuildPositionMs = decision.positionMs
+                    retryCurrentStreamAfterFullBufferStall(decision.positionMs, livePlayer.duration)
+                    return@launch
+                }
+                PlayerStallWatchdogPolicy.Decision.SkipAlreadyRebuilt -> {
+                    Log.w(
+                        PlayerRuntimeController.TAG,
+                        "STALL_WATCHDOG: buffer full at $bufferedNow but still STATE_BUFFERING after ${stalledForMs}ms " +
+                            "(decoder=$currentVideoDecoderName); already rebuilt here, leaving the player alone"
+                    )
                     return@launch
                 }
             }
@@ -1031,7 +1097,8 @@ internal fun PlayerRuntimeController.handleVc1PlaybackFailure(errorMessage: Stri
 
 internal fun PlayerRuntimeController.scheduleDeferredPlayerReinitialize(
     fromPositionMs: Long,
-    clearResumeProgress: Boolean = false
+    clearResumeProgress: Boolean = false,
+    startPaused: Boolean = false
 ) {
     cancelFirstFrameWatchdog()
     cancelStallWatchdog()
@@ -1049,7 +1116,7 @@ internal fun PlayerRuntimeController.scheduleDeferredPlayerReinitialize(
         yield()
         runCatching {
             releasePlayer(flushPlaybackState = true, keepTorrentStream = true)
-            reinitializeCurrentStream()
+            reinitializeCurrentStream(startPaused = startPaused)
         }.onFailure { e ->
             _uiState.update {
                 it.copy(

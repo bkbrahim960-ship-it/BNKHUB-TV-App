@@ -25,7 +25,7 @@ class Hdhub4uScraper(private val http: CinemaHttp) : CinemaScraper {
         if (System.currentTimeMillis() < skipUntil) return emptyList()
         val brief = http.tmdbBrief(if (req.isMovie) "movie" else "tv", req.tmdbId)
         if (brief.title.isBlank()) return emptyList()
-        val bases = domains.candidates("hdhub4u", "https://new17.hdhub4u.cl")
+        val bases = domains.candidates("hdhub4u", "https://new19.hdhub4u.cl")
         val base = bases.firstOrNull() ?: return emptyList()
 
         val permalink = search(brief, req, base) ?: return emptyList()

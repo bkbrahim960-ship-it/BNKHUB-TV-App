@@ -143,6 +143,8 @@ fun PluginScreenContent(
     val deleteDialogFocusRequester = remember { FocusRequester() }
     val pluginGroupingFocusRequester = remember { FocusRequester() }
     val repoDeleteFocusRequesters = remember { mutableMapOf<String, FocusRequester>() }
+    var repoPendingAdd by remember { mutableStateOf<String?>(null) }
+    val addDialogFocusRequester = remember { FocusRequester() }
     var repoPendingDeletion by remember { mutableStateOf<PluginRepository?>(null) }
     var repoRefocusRequester by remember { mutableStateOf<FocusRequester?>(null) }
     var hasEnteredQrMode by remember { mutableStateOf(false) }
@@ -234,8 +236,7 @@ fun PluginScreenContent(
                         onUrlChange = { repoUrl = it },
                         onConfirm = {
                             if (repoUrl.isNotBlank()) {
-                                viewModel.onEvent(PluginUiEvent.AddRepository(repoUrl))
-                                repoUrl = ""
+                                repoPendingAdd = repoUrl
                             }
                         },
                         isLoading = uiState.isAddingRepo
@@ -362,6 +363,43 @@ fun PluginScreenContent(
                 onConfirm = { viewModel.onEvent(PluginUiEvent.ConfirmPendingScraperEnable) },
                 onDismiss = { viewModel.onEvent(PluginUiEvent.DismissPendingScraperEnable) }
             )
+        }
+    }
+
+    repoPendingAdd?.let { url ->
+        LaunchedEffect(url) {
+            repeat(2) { withFrameNanos { } }
+            runCatching { addDialogFocusRequester.requestFocus() }
+        }
+        NuvioDialog(
+            onDismiss = { repoPendingAdd = null },
+            title = stringResource(R.string.plugin_repo_add_warning_title),
+            subtitle = stringResource(R.string.plugin_repo_add_warning_message),
+            suppressFirstKeyUp = false
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md, Alignment.End)
+            ) {
+                Button(
+                    onClick = { repoPendingAdd = null },
+                    modifier = Modifier
+                        .focusRequester(addDialogFocusRequester)
+                        .semantics { role = Role.Button }
+                ) {
+                    Text(stringResource(R.string.plugin_risky_enable_cancel))
+                }
+                Button(
+                    onClick = {
+                        viewModel.onEvent(PluginUiEvent.AddRepository(url))
+                        repoUrl = ""
+                        repoPendingAdd = null
+                    },
+                    modifier = Modifier.semantics { role = Role.Button }
+                ) {
+                    Text(stringResource(R.string.plugin_add_btn))
+                }
+            }
         }
     }
 
@@ -898,6 +936,16 @@ private fun ConfirmRepoChangesDialog(
                     style = MaterialTheme.typography.bodyMedium,
                     color = NuvioTheme.colors.TextSecondary
                 )
+
+                if (pendingChange.addedUrls.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(NuvioTheme.spacing.sm))
+                    Text(
+                        text = stringResource(R.string.plugin_repo_add_warning_message),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = NuvioTheme.colors.TextSecondary,
+                        textAlign = TextAlign.Center
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(NuvioTheme.spacing.md))
 

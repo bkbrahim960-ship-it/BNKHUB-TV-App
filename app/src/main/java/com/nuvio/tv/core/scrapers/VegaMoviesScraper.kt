@@ -26,7 +26,7 @@ class VegaMoviesScraper(private val http: CinemaHttp) : CinemaScraper {
         if (brief.title.isBlank()) return emptyList()
         val headers = mapOf("User-Agent" to CinemaHttp.SAFARI_UA, "Accept" to "text/html,application/json,*/*;q=0.8")
 
-        for (base in domains.candidates("vegamovies", "https://vegamovies.latino").take(2)) {
+        for (base in domains.candidates("vegamovies", "https://vegamoviez.im").take(2)) {
             val post = search(base, brief, req, headers)
             if (post == null) continue
             val html = http.fetch(post, headers, timeoutMs = 8_000, maxBytes = 3 * 1024 * 1024)?.takeIf { it.ok }?.text

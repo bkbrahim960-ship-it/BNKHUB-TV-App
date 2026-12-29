@@ -1,24 +1,25 @@
 package com.nuvio.tv.core.server
 
 import android.content.Context
-import com.nuvio.tv.core.player.SubtitleFonts
 import fi.iki.elonen.NanoHTTPD
 import java.io.ByteArrayInputStream
 import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
 
+/** Lets a phone on the same network send one kind of file, a font or a subtitle, to this TV. */
 class SubtitleFontUploadServer(
     private val context: Context,
     private val onFontUploaded: (fileName: String, bytes: ByteArray) -> Boolean,
     private val logoProvider: () -> ByteArray?,
-    port: Int
+    port: Int,
+    private val page: FileUploadPage = FileUploadPage.Font
 ) : NanoHTTPD(port) {
 
     override fun serve(session: IHTTPSession): Response = when {
         session.method == Method.GET && session.uri == "/" -> newFixedLengthResponse(
             Response.Status.OK,
             "text/html; charset=utf-8",
-            SubtitleFontWebPage.html(context)
+            SubtitleFontWebPage.html(context, page)
         )
         session.method == Method.GET && session.uri == "/logo.png" -> serveLogo()
         session.method == Method.POST && session.uri == "/api/font" -> handleUpload(session)
@@ -36,7 +37,7 @@ class SubtitleFontUploadServer(
             ?.substringAfterLast('/')
             ?.takeIf { it.isNotBlank() }
         val length = session.headers["content-length"]?.toLongOrNull()
-        if (fileName == null || length == null || length <= 0 || length > SubtitleFonts.MAX_BYTES) {
+        if (fileName == null || length == null || length <= 0 || length > page.maxBytes) {
             return jsonResponse(Response.Status.BAD_REQUEST, """{"error":"invalid"}""")
         }
         val bytes = ByteArray(length.toInt())
@@ -60,11 +61,12 @@ class SubtitleFontUploadServer(
             context: Context,
             onFontUploaded: (fileName: String, bytes: ByteArray) -> Boolean,
             logoProvider: () -> ByteArray?,
+            page: FileUploadPage = FileUploadPage.Font,
             startPort: Int = 8094,
             maxAttempts: Int = 10
         ): SubtitleFontUploadServer? {
             for (port in startPort until startPort + maxAttempts) {
-                val server = SubtitleFontUploadServer(context, onFontUploaded, logoProvider, port)
+                val server = SubtitleFontUploadServer(context, onFontUploaded, logoProvider, port, page)
                 if (runCatching { server.start(SOCKET_READ_TIMEOUT, false) }.isSuccess) return server
             }
             return null

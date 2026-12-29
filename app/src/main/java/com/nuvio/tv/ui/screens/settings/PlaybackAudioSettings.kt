@@ -38,6 +38,13 @@ internal fun PlaybackAudioSection(
         enabled = enabled,
         onClick = { onOpenDialog(PlaybackDialog.SECONDARY_AUDIO_LANGUAGE) }
     )
+    SettingsToggleRow(
+        title = stringResource(R.string.audio_remember_picked_language),
+        subtitle = stringResource(R.string.audio_remember_picked_language_sub),
+        checked = settings.rememberPickedAudioLanguage,
+        onToggle = { onUpdate { setRememberPickedAudioLanguage(!settings.rememberPickedAudioLanguage) } },
+        enabled = enabled
+    )
 
     if (isExoEngine) {
         SettingsToggleRow(

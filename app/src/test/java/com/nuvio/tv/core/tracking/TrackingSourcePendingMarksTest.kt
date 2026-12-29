@@ -15,7 +15,7 @@ import org.junit.Test
 class TrackingSourcePendingMarksTest {
 
     @Test
-    fun `switching to a provider keeps the marks still waiting for a provider`() = runTest {
+    fun `switching to a provider keeps every watched mark`() = runTest {
         val settings = mockk<TraktSettingsDataStore>(relaxed = true)
         coEvery { settings.getWatchProgressSource(1) } returns WatchProgressSource.NUVIO_SYNC
         val provider = mockk<TrackingProgressProvider>(relaxed = true)
@@ -30,7 +30,7 @@ class TrackingSourcePendingMarksTest {
 
         controller.selectWatchProgressSource(WatchProgressSource.TRAKT)
 
-        coVerify(exactly = 1) { watchedItems.clearAllKeepingPendingProviderMarks(1) }
+        coVerify(exactly = 1) { watchedItems.setDeltaState(0L, false, 1) }
         coVerify(exactly = 0) { watchedItems.clearAll(any()) }
     }
 }

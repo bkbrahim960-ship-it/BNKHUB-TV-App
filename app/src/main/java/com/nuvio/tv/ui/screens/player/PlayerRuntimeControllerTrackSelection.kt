@@ -5,9 +5,11 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
+import com.nuvio.tv.data.local.AVAILABLE_SUBTITLE_LANGUAGES
 import com.nuvio.tv.domain.model.Subtitle
 import com.nuvio.tv.ui.screens.player.autosync.AutoSyncSyncedSubtitle
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -89,8 +91,40 @@ internal fun PlayerRuntimeController.selectAudioTrack(trackIndex: Int) {
 internal fun PlayerRuntimeController.rememberPreferredAudioLanguage(language: String?) {
     val lang = language?.trim()?.takeIf { it.isNotEmpty() } ?: return
     if (lang.equals(com.nuvio.tv.core.player.autoPlayPreferredAudioHint, ignoreCase = true)) return
-    com.nuvio.tv.core.player.autoPlayPreferredAudioHint = lang
-    scope.launch { runCatching { playerSettingsDataStore.setAutoPlayAudioLanguage(lang) } }
+    scope.launch {
+        runCatching {
+            if (!playerSettingsDataStore.playerSettings.first().rememberPickedAudioLanguage) return@launch
+            com.nuvio.tv.core.player.autoPlayPreferredAudioHint = lang
+            playerSettingsDataStore.setAutoPlayAudioLanguage(lang)
+        }
+    }
+}
+
+/** Saves the language of a hand-picked audio track, so the next title starts in it when it has it. */
+internal fun PlayerRuntimeController.rememberPreferredTrackLanguage(language: String?) {
+    val code = trackLanguageToRemember(language) ?: return
+    scope.launch {
+        runCatching {
+            val settings = playerSettingsDataStore.playerSettings.first()
+            if (!settings.rememberPickedAudioLanguage || settings.preferredAudioLanguage == code) return@launch
+            // Set first: the settings observer would otherwise re-run mpv's automatic choice over the picked track.
+            mpvPreferredAudioLanguages = resolvePreferredAudioLanguages(
+                preferredAudioLanguage = code,
+                secondaryPreferredAudioLanguage = settings.secondaryPreferredAudioLanguage,
+                deviceLanguages = resolveDeviceAudioLanguages(),
+                contentOriginalLanguage = contentLanguage
+            )
+            playerSettingsDataStore.setPreferredAudioLanguage(code)
+        }
+    }
+}
+
+/** The settings code for a track language, or null when the track names no real language ("und", "mul"). */
+internal fun trackLanguageToRemember(language: String?): String? {
+    val normalized = language?.let(PlayerSubtitleUtils::normalizeLanguageCode)?.takeIf { it.isNotBlank() } ?: return null
+    return listOf(normalized, normalized.substringBefore('-')).firstNotNullOfOrNull { candidate ->
+        AVAILABLE_SUBTITLE_LANGUAGES.firstOrNull { it.code.equals(candidate, ignoreCase = true) }?.code
+    }
 }
 
 internal fun PlayerRuntimeController.rememberPreferredAudioLanguageFromTrack(track: TrackInfo?) {
@@ -107,6 +141,7 @@ internal fun PlayerRuntimeController.rememberPreferredAudioLanguageFromTrack(tra
 internal fun PlayerRuntimeController.rememberAudioSelection(trackIndex: Int) {
     val selectedTrack = _uiState.value.audioTracks.getOrNull(trackIndex) ?: return
     rememberPreferredAudioLanguageFromTrack(selectedTrack)
+    rememberPreferredTrackLanguage(selectedTrack.language)
     logSwitchTrace(
         stage = "user-remember-audio",
         message = "trackIndex=$trackIndex lang=${selectedTrack.language} name=${selectedTrack.name} id=${selectedTrack.trackId}"

@@ -39,7 +39,7 @@ class VidRockScraper(private val http: CinemaHttp) : CinemaScraper {
             val o = data.optJSONObject(server) ?: continue
             val raw = o.str("url") ?: continue
             val url = (if (raw.startsWith("http", true)) raw else decrypt(raw)) ?: continue
-            if (!url.startsWith("http", true) || !PLAIN_TS.containsMatchIn(url) || !seen.add(url)) continue
+            if (!url.startsWith("http", true) || !seen.add(url)) continue
             cands += Cand(server, url, o.str("language") ?: "English")
         }
         if (cands.isEmpty()) return emptyList()
@@ -100,7 +100,6 @@ class VidRockScraper(private val http: CinemaHttp) : CinemaScraper {
     }
 
     private companion object {
-        val PLAIN_TS = Regex("^https?://[^/]*hscow\\.com/", RegexOption.IGNORE_CASE)
         val KEY: ByteArray = "7f3e9c2a8b5d1f4e6a9c3b7d2e5f8a1c4b6d9e2f5a8c1b4d7e9f2a5c8b1d4e7f"
             .chunked(2).map { it.toInt(16).toByte() }.toByteArray()
         val HEADERS = mapOf(

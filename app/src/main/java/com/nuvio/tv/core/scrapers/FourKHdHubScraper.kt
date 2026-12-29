@@ -22,7 +22,7 @@ class FourKHdHubScraper(private val http: CinemaHttp) : CinemaScraper {
         if (!Regex("^\\d+$").matches(req.tmdbId)) return emptyList()
         val brief = http.tmdbBrief(if (req.isMovie) "movie" else "tv", req.tmdbId)
         if (brief.title.isBlank()) return emptyList()
-        val base = domains.candidates("4khdhub", "https://4khdhub.one").firstOrNull() ?: return emptyList()
+        val base = domains.candidates("4khdhub", "https://4khdhub.lol").firstOrNull() ?: return emptyList()
         val headers = mapOf("User-Agent" to CinemaHttp.SAFARI_UA, "Accept" to "text/html,*/*;q=0.8")
 
         val q = URLEncoder.encode((brief.title + " " + brief.year).trim(), "UTF-8")

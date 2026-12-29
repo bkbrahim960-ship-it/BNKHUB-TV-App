@@ -179,7 +179,9 @@ class PlayerViewModel @Inject constructor(
                             name = liveArgs.contentName?.takeIf { it.isNotBlank() } ?: liveArgs.title,
                             poster = liveArgs.poster,
                             logo = liveArgs.logo,
-                            addonBaseUrl = com.nuvio.tv.domain.model.SportsAddon.BASE_URL,
+                            addonBaseUrl = com.nuvio.tv.domain.model.SportsAddon.BRIDGE_BASE_URL
+                                ?.takeIf { com.nuvio.tv.domain.model.SportsAddon.isBridgeItemId(liveId) }
+                                ?: com.nuvio.tv.domain.model.SportsAddon.BASE_URL,
                             timestamp = System.currentTimeMillis()
                         )
                     )
@@ -230,6 +232,9 @@ class PlayerViewModel @Inject constructor(
         trailerPlayerPool = trailerPlayerPool,
         scope = viewModelScope
     )
+
+    internal val importedSubtitleItemId: String
+        get() = controller.importedSubtitleItemId
 
     val uiState: StateFlow<PlayerUiState>
         get() = controller.uiState
