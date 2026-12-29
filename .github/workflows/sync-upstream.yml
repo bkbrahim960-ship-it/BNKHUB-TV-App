@@ -43,6 +43,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Honour the `merge=ours` entries in .gitattributes so BNKHUB customizations stay intact.
+          git config merge.ours.driver true
 
       - name: Fetch upstream and mirror branches
         id: fetch
@@ -256,6 +258,8 @@ jobs:
               -m "chore(sync): merge upstream $UPSTREAM_BRANCH ($UPSTREAM_SHORT)" \
               >"$RUNNER_TEMP/merge.out" 2>"$RUNNER_TEMP/merge.err"; then
             CONFLICTS="$(git diff --name-only --diff-filter=U || true)"
+            echo "Conflicting files:"
+            echo "$CONFLICTS"
             git merge --abort || true
             echo "status=conflict" >> "$GITHUB_OUTPUT"
             echo "merged_commits=$MERGED_COMMITS" >> "$GITHUB_OUTPUT"
