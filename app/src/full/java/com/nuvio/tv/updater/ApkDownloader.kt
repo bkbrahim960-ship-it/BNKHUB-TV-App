@@ -14,6 +14,7 @@ import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
+import java.util.zip.ZipFile
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -33,48 +34,77 @@ class ApkDownloader @Inject constructor(
     ): Result<File> {
         return runCatching {
             destinationFile.parentFile?.mkdirs()
+            val partFile = File(destinationFile.parentFile, "${destinationFile.name}.part")
+            if (partFile.exists()) partFile.delete()
             if (destinationFile.exists()) destinationFile.delete()
 
             val request = Request.Builder()
                 .url(url)
                 .build()
 
-            okHttpClient.newBuilder()
-                .dns(boundedDns)
-                // The shared 50 MB cache cannot hold a ~190 MB APK; dropping it keeps cache writes off this path.
-                .cache(null)
-                .connectTimeout(20, TimeUnit.SECONDS)
-                .readTimeout(30, TimeUnit.SECONDS)
-                .writeTimeout(30, TimeUnit.SECONDS)
-                // An unbounded call could keep the download in flight — and the shared download lock held — forever;
-                // this caps the whole request, redirects included, while still allowing a slow ~190 MB fetch.
-                .callTimeout(45, TimeUnit.MINUTES)
-                .build()
-                .newCall(request).execute().use { response ->
-                if (!response.isSuccessful) {
-                    error("Download failed: HTTP ${response.code}")
-                }
+            try {
+                okHttpClient.newBuilder()
+                    .dns(boundedDns)
+                    // The shared 50 MB cache cannot hold a ~190 MB APK; dropping it keeps cache writes off this path.
+                    .cache(null)
+                    .connectTimeout(30, TimeUnit.SECONDS)
+                    .readTimeout(60, TimeUnit.SECONDS)
+                    .writeTimeout(30, TimeUnit.SECONDS)
+                    // An unbounded call could keep the download in flight — and the shared download lock held — forever;
+                    // this caps the whole request, redirects included, while still allowing a slow ~190 MB fetch.
+                    .callTimeout(60, TimeUnit.MINUTES)
+                    .build()
+                    .newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) {
+                        error("Download failed: HTTP ${response.code}")
+                    }
 
-                val body = response.body ?: error("Empty download body")
-                val total = body.contentLength().takeIf { it > 0 }
+                    val body = response.body ?: error("Empty download body")
+                    val total = body.contentLength().takeIf { it > 0 }
+                    var downloaded = 0L
 
-                body.byteStream().use { input ->
-                    FileOutputStream(destinationFile).use { output ->
-                        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                        var downloaded = 0L
-                        while (true) {
-                            val read = input.read(buffer)
-                            if (read <= 0) break
-                            output.write(buffer, 0, read)
-                            downloaded += read
-                            onProgress(downloaded, total)
+                    body.byteStream().use { input ->
+                        FileOutputStream(partFile).use { output ->
+                            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                            while (true) {
+                                val read = input.read(buffer)
+                                if (read == -1) break
+                                if (read == 0) continue
+                                output.write(buffer, 0, read)
+                                downloaded += read
+                                onProgress(downloaded, total)
+                            }
+                            output.flush()
                         }
-                        output.flush()
+                    }
+
+                    if (total != null && downloaded != total) {
+                        error("Incomplete download: $downloaded of $total bytes")
                     }
                 }
-            }
 
-            destinationFile
+                verifyApkArchive(partFile)
+                if (!partFile.renameTo(destinationFile)) {
+                    partFile.copyTo(destinationFile, overwrite = true)
+                    partFile.delete()
+                }
+                destinationFile
+            } catch (t: Throwable) {
+                partFile.delete()
+                destinationFile.delete()
+                throw t
+            }
+        }
+    }
+
+    private fun verifyApkArchive(file: File) {
+        if (!file.exists() || file.length() == 0L) {
+            error("Downloaded APK file is empty")
+        }
+        ZipFile(file).use { zip ->
+            if (zip.getEntry("AndroidManifest.xml") == null) {
+                error("Downloaded file is not a valid APK")
+            }
         }
     }
 
