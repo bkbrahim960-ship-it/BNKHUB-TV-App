@@ -125,3 +125,9 @@ app/src/main/res/values-vi/strings.xml merge=ours
 app/src/main/res/values-vi/strings_party.xml merge=ours
 app/src/main/res/values-zh-rCN/strings.xml merge=ours
 app/src/main/res/values-zh-rTW/strings.xml merge=ours
+
+# Updater BNKHUB (background update behaviour tailored for BNKHUB releases)
+app/src/full/java/com/nuvio/tv/updater/ApkDownloader.kt merge=ours
+app/src/full/java/com/nuvio/tv/updater/UpdateDownloadStore.kt merge=ours
+app/src/full/java/com/nuvio/tv/updater/UpdateJobService.kt merge=ours
+app/src/full/java/com/nuvio/tv/updater/UpdateViewModel.kt merge=ours
