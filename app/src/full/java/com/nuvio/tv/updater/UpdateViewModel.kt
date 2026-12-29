@@ -25,7 +25,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val TAG = "UpdateInstall"
-private const val DOWNLOAD_TIMEOUT_MS = 20 * 60_000L
+private const val DOWNLOAD_TIMEOUT_MS = 60 * 60_000L
 private const val INSTALL_TIMEOUT_MS = 3 * 60_000L
 
 data class UpdateUiState(
