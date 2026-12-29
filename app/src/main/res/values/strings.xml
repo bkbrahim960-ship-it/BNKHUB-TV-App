@@ -3626,4 +3626,27 @@
     <string name="detail_fact_director">Director</string>
     <string name="detail_fact_writer">Writer</string>
     <string name="detail_fact_awards">Awards</string>
+    <string name="audio_remember_picked_language">Remember the language I pick</string>
+    <string name="audio_remember_picked_language_sub">The audio language you pick while watching becomes the preferred one, and the next title starts in it when it has it. Turn this off to keep one fixed language.</string>
+    <string name="nav_browse">Browse</string>
+    <string name="plugin_repo_add_warning_message">Its plugins run code inside BNKHUB on this TV. BNKHUB doesn\'t check them, so only add a repository you trust.</string>
+    <string name="plugin_repo_add_warning_title">Add this repository?</string>
+    <string name="release_reminder_ok">OK</string>
+    <string name="release_reminder_title">Out now</string>
+    <string name="sources_quality">Quality</string>
+    <string name="subtitle_import_file">Add a file from your phone</string>
+    <string name="subtitle_import_qr">Scan with your phone to add a subtitle file for this title</string>
+    <string name="subtitle_import_source">Your file</string>
+    <string name="upcoming_coming_soon">Coming soon</string>
+    <string name="upcoming_empty">Shows and movies in your library, and shows you are watching, appear here once they have a release date.</string>
+    <string name="upcoming_following">Following</string>
+    <string name="upcoming_kicker">WHAT\'S NEXT</string>
+    <string name="upcoming_reminder_off">Remind me about %1$s</string>
+    <string name="upcoming_reminder_on">Remove the reminder for %1$s</string>
+    <string name="upcoming_show_more">Show later dates</string>
+    <string name="upcoming_title">Release Calendar</string>
+    <string name="web_subtitle_file_choose">Choose Subtitle File</string>
+    <string name="web_subtitle_file_error">Could not read that file. Choose an .srt, .vtt, .ass or .zip subtitle under 5 MB.</string>
+    <string name="web_subtitle_file_subtitle">Choose an .srt, .vtt, .ass or .zip subtitle for what is playing on your TV.</string>
+    <string name="web_subtitle_file_title">Subtitle File</string>
 </resources>
