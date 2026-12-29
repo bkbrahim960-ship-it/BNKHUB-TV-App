@@ -203,11 +203,11 @@ internal fun CinemaOsAccountSettingsContent(
         verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md)
     ) {
         SettingsDetailHeader(
-            title = "CinemaOS Account",
+            title = "BNKHUB Account",
             subtitle = if (signedInUser != null) {
-                "Your profile, and sync of Continue Watching and your Library with cinemaos.in"
+                "Your profile, and sync of Continue Watching and your Library with BNKHUB"
             } else {
-                "Sign in to sync Continue Watching and your Library with cinemaos.in"
+                "Sign in to sync Continue Watching and your Library with BNKHUB"
             }
         )
         if (signedInUser == null) {
@@ -391,13 +391,13 @@ private fun CinemaOsSignedOutPanel(
                 verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.md)
             ) {
                 Text(
-                    text = "Sign in to CinemaOS",
+                    text = "Sign in to BNKHUB",
                     style = MaterialTheme.typography.headlineSmall,
                     color = NuvioTheme.colors.TextPrimary
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(NuvioTheme.spacing.sm)) {
                     SignInStep(1, "Scan the QR code with your phone")
-                    SignInStep(2, "Or open cinemaos.in/tv-login and type the code")
+                    SignInStep(2, "Or open the verification link and type the code")
                     SignInStep(3, "Approve the sign-in on the website")
                 }
                 if (code != null) {
@@ -499,7 +499,7 @@ private fun CinemaOsProfileHeader(
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
             )
             Text(
-                text = if (signedIn) (email ?: "Signed in to CinemaOS") else "Not signed in to CinemaOS",
+                text = if (signedIn) (email ?: "Signed in to BNKHUB") else "Not signed in to BNKHUB",
                 style = MaterialTheme.typography.bodyMedium,
                 color = NuvioTheme.colors.TextSecondary,
                 maxLines = 1,

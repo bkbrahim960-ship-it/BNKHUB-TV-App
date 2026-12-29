@@ -111,7 +111,7 @@ class CinemaOsAccountManager @Inject constructor(
         }.getOrNull()
         val label = lookup?.optString("email")?.takeIf { it.isNotBlank() }
             ?: lookup?.optString("displayName")?.takeIf { it.isNotBlank() }
-            ?: "CinemaOS account"
+            ?: "BNKHUB account"
         val uid = lookup?.optString("localId")?.takeIf { it.isNotBlank() }
             ?: res.optString("localId").takeIf { it.isNotBlank() }
             ?: throw CinemaOsAuthException("NO_UID")

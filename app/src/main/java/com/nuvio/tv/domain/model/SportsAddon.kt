@@ -18,7 +18,7 @@ object SportsAddon {
     const val ID_PREFIX = "nuvio_sport_"
 
     /** Neutral label shown wherever the app would otherwise show the addon's own name. */
-    const val DISPLAY_NAME = "CinemaOS Live"
+    const val DISPLAY_NAME = "BNKHUB Live"
 
     const val CATALOG_TYPE = "tv"
     const val CATALOG_LIVE = "nuvio_sports_live"
