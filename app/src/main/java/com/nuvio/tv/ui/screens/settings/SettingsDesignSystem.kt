@@ -3,6 +3,8 @@
 package com.nuvio.tv.ui.screens.settings
 
 import com.nuvio.tv.ui.theme.NuvioTheme
+import com.nuvio.tv.core.audio.BnkHubAudioPlayer
+import com.nuvio.tv.core.audio.BnkHubUiSoundHooks
 
 import androidx.annotation.RawRes
 import androidx.compose.animation.animateColorAsState
@@ -63,6 +65,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
@@ -750,11 +753,15 @@ internal fun SettingsToggleRow(
     expandSubtitleOnFocus: Boolean = false
 ) {
     val contentAlpha = if (enabled) 1f else 0.4f
+    val audioContext = LocalContext.current
     var isFocused by remember { mutableStateOf(false) }
 
     Card(
         onClick = {
-            if (enabled) onToggle()
+            if (enabled) {
+                BnkHubUiSoundHooks.ui(audioContext, BnkHubAudioPlayer.UiSound.CLICK)
+                onToggle()
+            }
         },
         modifier = modifier
             .fillMaxWidth()
@@ -842,10 +849,16 @@ internal fun SettingsActionRow(
     valueColor: Color = NuvioTheme.colors.TextSecondary
 ) {
     val contentAlpha = if (enabled) 1f else 0.4f
+    val audioContext = LocalContext.current
     var isFocused by remember { mutableStateOf(false) }
 
     Card(
-        onClick = { if (enabled) onClick() },
+        onClick = {
+            if (enabled) {
+                BnkHubUiSoundHooks.ui(audioContext, BnkHubAudioPlayer.UiSound.CLICK)
+                onClick()
+            }
+        },
         modifier = modifier
             .padding(top = NuvioTheme.spacing.xxs, bottom = NuvioTheme.spacing.xxs)
             .fillMaxWidth()

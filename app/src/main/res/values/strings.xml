@@ -3649,4 +3649,8 @@
     <string name="nav_browse">Browse</string>
     <string name="plugin_repo_add_warning_title">Add this repository?</string>
     <string name="plugin_repo_add_warning_message">Its plugins run code inside BNKHUB on this TV. BNKHUB doesn’t check them, so only add a repository you trust.</string>
+    <string name="bnkhub_startup_sound_title">Play BNKHUB startup sound</string>
+    <string name="bnkhub_startup_sound_subtitle">Play the BNKHUB brand audio when the app launches.</string>
+    <string name="bnkhub_ui_sounds_title">Interface sounds</string>
+    <string name="bnkhub_ui_sounds_subtitle">Play short sounds for selection, confirmation, errors, and back actions.</string>
 </resources>

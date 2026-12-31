@@ -20,7 +20,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import com.nuvio.tv.core.audio.BnkHubUiSoundHooks
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,8 +62,15 @@ fun StartupSplashScreen(
     brandWordmarkRes: Int? = null,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     var entered by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { entered = true }
+    LaunchedEffect(Unit) {
+        entered = true
+        BnkHubUiSoundHooks.startup(context)
+    }
+    DisposableEffect(Unit) {
+        onDispose { BnkHubUiSoundHooks.stopStartup() }
+    }
 
     val transition = rememberInfiniteTransition(label = "bnkhubSplashPulse")
     val glowPulse by transition.animateFloat(

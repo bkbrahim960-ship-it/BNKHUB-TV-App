@@ -68,6 +68,7 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.nuvio.tv.R
+import com.nuvio.tv.core.audio.BnkHubSoundPreferences
 import com.nuvio.tv.data.local.Dv7HandlingMode
 import com.nuvio.tv.data.local.InternalPlayerEngine
 import com.nuvio.tv.domain.model.ExperienceMode
@@ -529,6 +530,30 @@ fun AdvancedSettingsContent(
                         scope.launch {
                             profileManager.setStartupSplashEnabled(!startupSplashEnabled)
                         }
+                    }
+                )
+                var startupSoundEnabled by remember {
+                    mutableStateOf(BnkHubSoundPreferences.startupSoundEnabled(context))
+                }
+                SettingsToggleRow(
+                    title = stringResource(R.string.bnkhub_startup_sound_title),
+                    subtitle = stringResource(R.string.bnkhub_startup_sound_subtitle),
+                    checked = startupSoundEnabled,
+                    onToggle = {
+                        startupSoundEnabled = !startupSoundEnabled
+                        BnkHubSoundPreferences.setStartupSoundEnabled(context, startupSoundEnabled)
+                    }
+                )
+                var uiSoundsEnabled by remember {
+                    mutableStateOf(BnkHubSoundPreferences.uiSoundsEnabled(context))
+                }
+                SettingsToggleRow(
+                    title = stringResource(R.string.bnkhub_ui_sounds_title),
+                    subtitle = stringResource(R.string.bnkhub_ui_sounds_subtitle),
+                    checked = uiSoundsEnabled,
+                    onToggle = {
+                        uiSoundsEnabled = !uiSoundsEnabled
+                        BnkHubSoundPreferences.setUiSoundsEnabled(context, uiSoundsEnabled)
                     }
                 )
                 val rememberLastProfileEnabled by profileManager.rememberLastProfileEnabled.collectAsState()
