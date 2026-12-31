@@ -12,7 +12,7 @@ import org.json.JSONObject
  */
 class TorrentioScraper(private val http: CinemaHttp) : CinemaScraper {
     override val id = "cinemaos-torrentio"
-    override val name = "CinemaOS · Torrentio"
+    override val name = "BNKHUB · Torrentio"
     override val description = "Torrentio torrents (P2P / debrid)"
     override val budgetMs = 16_000L
 

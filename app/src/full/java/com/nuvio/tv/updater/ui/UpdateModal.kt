@@ -169,7 +169,7 @@ internal fun UpdateModal(
                 when {
                     state.isQuestDevice -> {
                         Text(
-                            text = "Update $version is available \u2014 download it from cinemaos.in/apps",
+                            text = "Update $version is available — download it from www.bnkhub.ro.to/apps/tv",
                             color = Color.White,
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Medium,
@@ -183,7 +183,7 @@ internal fun UpdateModal(
                                         context.startActivity(
                                             android.content.Intent(
                                                 android.content.Intent.ACTION_VIEW,
-                                                android.net.Uri.parse("https://cinemaos.in/apps")
+                                                android.net.Uri.parse("https://www.bnkhub.ro.to/apps/tv")
                                             ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
                                         )
                                     }
@@ -197,7 +197,7 @@ internal fun UpdateModal(
                                 ),
                                 shape = ButtonDefaults.shape(RoundedCornerShape(50)),
                                 contentPadding = PaddingValues(horizontal = 36.dp, vertical = 12.dp)
-                            ) { Text("Open cinemaos.in/apps", fontWeight = FontWeight.SemiBold, fontSize = 17.sp) }
+                            ) { Text("Open BNKHUB downloads", fontWeight = FontWeight.SemiBold, fontSize = 17.sp) }
                             Button(
                                 onClick = onDismiss,
                                 shape = ButtonDefaults.shape(RoundedCornerShape(50)),

@@ -10,7 +10,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  */
 class PunkflixScraper(private val http: CinemaHttp) : CinemaScraper {
     override val id = "cinemaos-punkflix"
-    override val name = "CinemaOS · Punkflix"
+    override val name = "BNKHUB · Punkflix"
     override val description = "Punkflix HLS via Cinezo (multi audio)"
     override val budgetMs = 13_000L
 

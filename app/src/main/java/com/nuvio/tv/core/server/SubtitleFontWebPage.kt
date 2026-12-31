@@ -1,20 +1,51 @@
 package com.nuvio.tv.core.server
 
 import android.content.Context
+import androidx.annotation.StringRes
 import com.nuvio.tv.R
+import com.nuvio.tv.core.player.ImportedSubtitles
+import com.nuvio.tv.core.player.SubtitleFonts
 import com.nuvio.tv.core.util.withAppLocale
+
+/** What the upload page asks for. */
+enum class FileUploadPage(
+    @param:StringRes val title: Int,
+    @param:StringRes val subtitle: Int,
+    @param:StringRes val choose: Int,
+    @param:StringRes val error: Int,
+    val accept: String,
+    val maxBytes: Int
+) {
+    Font(
+        title = R.string.web_subtitle_font_title,
+        subtitle = R.string.web_subtitle_font_subtitle,
+        choose = R.string.web_subtitle_font_choose,
+        error = R.string.web_subtitle_font_error,
+        accept = ".ttf,.otf",
+        maxBytes = SubtitleFonts.MAX_BYTES
+    ),
+    Subtitle(
+        title = R.string.web_subtitle_file_title,
+        subtitle = R.string.web_subtitle_file_subtitle,
+        choose = R.string.web_subtitle_file_choose,
+        error = R.string.web_subtitle_file_error,
+        // Phones don't know the type of .srt files and would gray them out, so any file can be picked.
+        accept = "",
+        maxBytes = ImportedSubtitles.MAX_BYTES
+    )
+}
 
 internal object SubtitleFontWebPage {
 
-    fun html(baseContext: Context): String {
+    fun html(baseContext: Context, page: FileUploadPage = FileUploadPage.Font): String {
         val context = baseContext.withAppLocale()
         val appName = context.getString(R.string.app_name).html()
-        val title = context.getString(R.string.web_subtitle_font_title).html()
-        val subtitle = context.getString(R.string.web_subtitle_font_subtitle).html()
-        val choose = context.getString(R.string.web_subtitle_font_choose).html()
+        val title = context.getString(page.title).html()
+        val subtitle = context.getString(page.subtitle).html()
+        val choose = context.getString(page.choose).html()
         val uploading = context.getString(R.string.web_subtitle_font_uploading).js()
         val added = context.getString(R.string.web_subtitle_font_added).js()
-        val error = context.getString(R.string.web_subtitle_font_error).js()
+        val error = context.getString(page.error).js()
         val connectionError = context.getString(R.string.web_subtitle_font_connection_error).js()
 
         return """
@@ -55,7 +86,7 @@ internal object SubtitleFontWebPage {
   <div class="actions">
     <label class="btn" for="font">$choose</label>
   </div>
-  <input id="font" type="file" accept=".ttf,.otf">
+  <input id="font" type="file" accept="${page.accept}">
   <div class="status" id="status"></div>
 </div>
 <script>

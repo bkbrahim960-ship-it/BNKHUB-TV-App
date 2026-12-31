@@ -61,7 +61,7 @@ internal fun playbackTitleMetaLine(year: String?, genres: List<String>, runtime:
     ).joinToString("  •  ")
 }
 
-/** CinemaOS React Native "Now playing" card: slides in top-left, no backdrop, then slides out. */
+/** BNKHUB React Native "Now playing" card: slides in top-left, no backdrop, then slides out. */
 @Composable
 internal fun PlaybackTitleOverlay(
     title: String,

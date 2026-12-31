@@ -189,7 +189,8 @@ private fun CastDetailContent(
 
     val allCredits = remember(person.movieCredits, person.tvCredits) {
         (person.movieCredits + person.tvCredits)
-            .distinctBy { it.id }
+            // A movie and a series can share a TMDB number.
+            .distinctBy { it.apiType to it.id }
             .sortedByDescending { releaseYearSortKey(it.releaseInfo) }
     }
     val movieCredits = remember(person.movieCredits) {
@@ -697,7 +698,7 @@ private fun FilmographyRow(
     ) {
         itemsIndexed(
             items = credits,
-            key = { _, item -> item.id + item.name }
+            key = { _, item -> item.apiType + item.id + item.name }
         ) { index, item ->
             val isRestoreTarget = item.id == restoreItemId
             val isFirstItem = index == 0

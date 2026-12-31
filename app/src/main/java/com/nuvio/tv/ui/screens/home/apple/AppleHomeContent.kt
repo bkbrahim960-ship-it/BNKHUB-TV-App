@@ -170,7 +170,7 @@ fun AppleHomeContent(
     onContinueWatchingStartFromBeginning: (ContinueWatchingItem) -> Unit = onContinueWatchingClick,
     onContinueWatchingPlayManually: (ContinueWatchingItem) -> Unit = onContinueWatchingClick,
     showContinueWatchingManualPlayOption: Boolean = false,
-    /** When set, a CinemaOS "Providers" row of streaming-service tiles is shown after the first catalogs. */
+    /** When set, a BNKHUB "Providers" row of streaming-service tiles is shown after the first catalogs. */
     onNavigateToProvider: ((String, String) -> Unit)? = null
 ) {
     val background = NuvioTheme.colors.Background
@@ -643,7 +643,7 @@ private fun ContinueWatchingItem.appleKey(): String = when (this) {
 }
 @Composable
 private fun AppleRowTitle(title: String) {
-    // CinemaOS-V3 heading style: 3x20 bar + bold title (no addon eyebrow).
+    // BNKHUB-V3 heading style: 3x20 bar + bold title (no addon eyebrow).
     Row(
         modifier = Modifier.padding(start = RowInset, top = 8.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically

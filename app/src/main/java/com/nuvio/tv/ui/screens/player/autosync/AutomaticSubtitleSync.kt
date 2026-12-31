@@ -261,10 +261,10 @@ internal object AutomaticSubtitleSync {
         onNoSubtitleTracks: () -> Unit = {},
         onAnalysisOutcome: ((AutoSyncAnalysisOutcome) -> Unit)? = null,
         sourceHeaders: Map<String, String> = emptyMap(),
-        /** False when the player does not feed [EmbeddedSubtitleCueStore] (mpv): indexed references only. */
-        allowLiveReference: Boolean = true,
         /** Picks the playing episode's subtitle from a season pack. */
         episode: SubtitleEpisode? = null,
+        /** False when the player does not feed [EmbeddedSubtitleCueStore] (mpv): indexed references only. */
+        allowLiveReference: Boolean = true,
     ): AutoSyncResolvedTimeline? {
         if (alternativeSubtitles.isEmpty() && alternativeSubtitlesProvider == null) {
             synchronized(resolvedCacheLock) { resolvedCache[sourceKey to selectedSubtitleUrl] }

@@ -665,7 +665,7 @@ class StreamScreenViewModel @Inject constructor(
                 // configured timeout has elapsed. This gives slower addons a
                 // chance to return higher-quality streams before the selector
                 // picks from whatever is available.
-                // CinemaOS: like the phone app, start as soon as the first acceptable source
+                // BNKHUB: like the phone app, start as soon as the first acceptable source
                 // arrives (later results only populate the sources panel).
                 val shouldAutoSelect = !autoPlayHandledForSession && !resolvedAutoPlayTarget &&
                     (isAllLoaded || playerSettings.streamAutoPlayMode != StreamAutoPlayMode.MANUAL)
@@ -1117,7 +1117,8 @@ class StreamScreenViewModel @Inject constructor(
         }
 
         val orderedNames = com.nuvio.tv.ui.components.ProviderContentFilter.filterNames(
-            (directDebridSourceNames + serverSourceNames + addonNames + pluginNames +
+            (listOfNotNull("BNKHUB".takeIf { com.nuvio.tv.BuildConfig.CINEMAOS_MANIFEST_URL.isNotBlank() }) +
+                directDebridSourceNames + serverSourceNames + addonNames + pluginNames +
                 if (isAnimeContent) emptyList() else com.nuvio.tv.ui.components.ProviderContentFilter.nativeMovieProviderNames).distinct(),
             isAnimeContent
         )
@@ -1263,7 +1264,7 @@ class StreamScreenViewModel @Inject constructor(
 
             val meta = result.data
             playbackMetaVideos = meta.videos
-            if (!requiresMetadataLookup) return@launch
+            if (!requiresMetadataLookup && !logo.isNullOrBlank() && !backdrop.isNullOrBlank() && !poster.isNullOrBlank()) return@launch
             val metaGenres = meta.genres.takeIf { it.isNotEmpty() }
                 ?.joinToString(" • ") { localizedGenreLabel(context, it) }
             val metaYear = meta.releaseInfo
@@ -1274,7 +1275,7 @@ class StreamScreenViewModel @Inject constructor(
             _uiState.update { state ->
                 val posterValue = state.poster ?: meta.poster
                 val backdropValue = state.backdrop ?: meta.backdropUrl
-                val logoValue = state.logo ?: meta.logo
+                val logoValue = state.logo?.takeIf { it.isNotBlank() } ?: meta.logo
                 val genresValue = state.genres?.takeIf { it.isNotBlank() } ?: metaGenres
                 val yearValue = state.year?.takeIf { it.isNotBlank() } ?: metaYear
                 val runtimeValue = state.runtime ?: metaRuntime

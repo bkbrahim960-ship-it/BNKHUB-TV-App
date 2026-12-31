@@ -10,7 +10,7 @@ import org.json.JSONObject
  */
 class PurStreamScraper(private val http: CinemaHttp) : CinemaScraper {
     override val id = "cinemaos-purstream"
-    override val name = "CinemaOS · PurStream"
+    override val name = "BNKHUB · PurStream"
     override val description = "PurStream HLS (1080p, multi audio)"
     override val budgetMs = 13_000L
 

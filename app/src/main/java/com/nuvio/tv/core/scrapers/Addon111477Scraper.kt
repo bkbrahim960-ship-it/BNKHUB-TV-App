@@ -10,7 +10,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  */
 class Addon111477Scraper(private val http: CinemaHttp) : CinemaScraper {
     override val id = "cinemaos-111477"
-    override val name = "CinemaOS · 111477"
+    override val name = "BNKHUB · 111477"
     override val description = "111477 direct MKV files"
     override val budgetMs = 13_000L
 

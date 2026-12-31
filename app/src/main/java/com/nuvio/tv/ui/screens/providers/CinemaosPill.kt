@@ -22,7 +22,7 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 
 /**
- * CinemaOS pill button used by the Provider page (tabs, sort) and the Calendar header. Selected pills
+ * BNKHUB pill button used by the Provider page (tabs, sort) and the Calendar header. Selected pills
  * are solid white; the focused pill gets a white edge and a small scale so it reads on any backdrop.
  */
 @OptIn(ExperimentalTvMaterial3Api::class)

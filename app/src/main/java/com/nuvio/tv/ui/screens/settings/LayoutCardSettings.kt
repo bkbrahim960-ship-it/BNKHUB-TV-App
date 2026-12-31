@@ -115,25 +115,18 @@ internal fun LayoutContinueWatchingSection(
             }
         }
 
+        // Poster cards show no episode thumbnails.
         val episodeThumbnailsApply = uiState.continueWatchingCardStyle != ContinueWatchingCardStyle.POSTER
-        SettingsToggleRow(
-            title = stringResource(
-                if (episodeThumbnailsApply) R.string.layout_use_episode_thumbnails_cw else R.string.layout_use_episode_thumbnails_calendar
-            ),
-            subtitle = stringResource(
-                if (episodeThumbnailsApply) R.string.layout_use_episode_thumbnails_cw_sub else R.string.layout_use_episode_thumbnails_calendar_sub
-            ),
+        if (episodeThumbnailsApply) SettingsToggleRow(
+            title = stringResource(R.string.layout_use_episode_thumbnails_cw),
+            subtitle = stringResource(R.string.layout_use_episode_thumbnails_cw_sub),
             checked = uiState.useEpisodeThumbnailsInCw,
             onToggle = { onEvent(LayoutSettingsEvent.SetUseEpisodeThumbnailsInCw(!uiState.useEpisodeThumbnailsInCw)) }
         )
-        if (uiState.useEpisodeThumbnailsInCw) {
+        if (episodeThumbnailsApply && uiState.useEpisodeThumbnailsInCw) {
             SettingsToggleRow(
-                title = stringResource(
-                    if (episodeThumbnailsApply) R.string.layout_blur_cw_next_up else R.string.layout_blur_calendar
-                ),
-                subtitle = stringResource(
-                    if (episodeThumbnailsApply) R.string.layout_blur_cw_next_up_sub else R.string.layout_blur_calendar_sub
-                ),
+                title = stringResource(R.string.layout_blur_cw_next_up),
+                subtitle = stringResource(R.string.layout_blur_cw_next_up_sub),
                 checked = uiState.blurContinueWatchingNextUp,
                 onToggle = { onEvent(LayoutSettingsEvent.SetBlurContinueWatchingNextUp(!uiState.blurContinueWatchingNextUp)) }
             )
@@ -202,7 +195,7 @@ internal fun LayoutContinueWatchingSection(
 }
 
 internal fun LayoutSettingsUiState.focusedPosterHasOptions(): Boolean {
-    // The CinemaOS home supports focus-expand for portrait cards.
+    // The BNKHUB home supports focus-expand for portrait cards.
     if (selectedLayout == HomeLayout.CINEMAOS) return !modernLandscapePostersEnabled
     val modernLandscape = selectedLayout == HomeLayout.MODERN && modernLandscapePostersEnabled
     return selectedLayout != HomeLayout.GRID && (!modernLandscape || AppFeaturePolicy.inAppTrailerPlaybackEnabled)

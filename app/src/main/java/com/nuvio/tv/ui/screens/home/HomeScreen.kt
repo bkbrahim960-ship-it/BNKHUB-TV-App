@@ -93,7 +93,7 @@ fun HomeScreen(
     onContinueWatchingPlayManually: (ContinueWatchingItem) -> Unit = onContinueWatchingClick,
     onNavigateToCatalogSeeAll: (String, String, String) -> Unit = { _, _, _ -> },
     onNavigateToFolderDetail: (String, String) -> Unit = { _, _ -> },
-    /** Opens a streaming provider page (provider id, name) from the CinemaOS Providers row. */
+    /** Opens a streaming provider page (provider id, name) from the BNKHUB Providers row. */
     onNavigateToProvider: ((String, String) -> Unit)? = null
 ) {
     val rawUiState by viewModel.uiState.collectAsStateWithLifecycle()

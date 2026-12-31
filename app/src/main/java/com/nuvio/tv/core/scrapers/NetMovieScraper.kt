@@ -20,7 +20,7 @@ import kotlin.math.abs
  */
 class NetMovieScraper(private val http: CinemaHttp) : CinemaScraper {
     override val id = "cinemaos-netmovie"
-    override val name = "CinemaOS · NetMovie"
+    override val name = "BNKHUB · NetMovie"
     override val description = "NetMovie multi-language HLS (Hindi, English, Tamil, Telugu...)"
     override val budgetMs = 20_000L
 

@@ -73,14 +73,14 @@ fun LoadingOverlay(
     message: String? = null,
     progress: Float? = null,
     subText: String? = null,
-    // CinemaOS: RN-style minimal loading (dimmed backdrop, title/logo, small spinner ring, no text lines)
+    // BNKHUB: RN-style minimal loading (dimmed backdrop, title/logo, small spinner ring, no text lines)
     minimal: Boolean = false,
-    // CinemaOS: provider search status shown under the spinner (minimal mode only)
+    // BNKHUB: provider search status shown under the spinner (minimal mode only)
     providerChips: List<com.nuvio.tv.ui.components.SourceChipItem> = emptyList(),
     providerCounts: Map<String, Int> = emptyMap(),
     foundCount: Int = 0,
     startingText: String? = null,
-    // CinemaOS glass loader extras (minimal mode): "S01 · E02", year chip and episode title
+    // BNKHUB glass loader extras (minimal mode): "S01 · E02", year chip and episode title
     seasonEpisodeText: String? = null,
     yearText: String? = null,
     episodeTitle: String? = null,

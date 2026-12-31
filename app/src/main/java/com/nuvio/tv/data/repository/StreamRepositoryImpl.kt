@@ -249,7 +249,8 @@ class StreamRepositoryImpl @Inject constructor(
                 emptyList()
             } else {
                 addons.filter { addon ->
-                    addon.supportsStreamResource(type, videoId)
+                    addon.baseUrl.trimEnd('/') != CINEMA_MANIFEST.removeSuffix("/manifest.json") &&
+                        addon.supportsStreamResource(type, videoId)
                 }
             }
 
@@ -271,7 +272,7 @@ class StreamRepositoryImpl @Inject constructor(
             coroutineScope {
                 // Channel to receive results as they complete
                 val resultChannel = Channel<AddonStreams>(Channel.UNLIMITED)
-                
+
                 // Track number of pending jobs
                 val totalJobs = streamAddons.size + 1 + serverSources.size + (if (runNativeScrapers) 1 else 0)
                 val completedJobs = java.util.concurrent.atomic.AtomicInteger(0)
@@ -682,7 +683,7 @@ class StreamRepositoryImpl @Inject constructor(
                     val addonName = scraper.pluginAddonName(groupByRepository, repositoriesById)
                     val addonStreams = AddonStreams(
                         addonName = addonName,
-                        addonLogo = null,
+                        addonLogo = if (groupByRepository) null else scraper.logo,
                         streams = com.nuvio.tv.core.player.MovieBoxLanguageVariants.collapse(
                             results.map { result -> result.toPluginStream(scraper, addonName) }
                         )
@@ -769,7 +770,7 @@ class StreamRepositoryImpl @Inject constructor(
             url = url,
             addonName = addonName,
             pluginSourceName = scraper.name,
-            addonLogo = null,
+            addonLogo = scraper.logo,
             description = buildDescription(this),
             behaviorHints = StreamBehaviorHints(
                 notWebReady = null,
@@ -844,7 +845,7 @@ class StreamRepositoryImpl @Inject constructor(
         val encodedType = encodePathSegment(type)
         val encodedVideoId = encodePathSegment(videoId)
         val streamUrl = "$basePath/stream/$encodedType/$encodedVideoId.json$baseQuery"
-        Log.d(TAG, "Fetching streams type=$type videoId=$videoId url=$streamUrl")
+        Log.d(TAG, "Fetching streams type=$type videoId=$videoId")
 
         // Display info comes from the installed addon the caller already holds. Calling
         // addonRepository.fetchAddon() here caused an unconditional manifest GET ahead of every
@@ -866,13 +867,13 @@ class StreamRepositoryImpl @Inject constructor(
                         else -> com.nuvio.tv.domain.model.SportsAddon.scrub(stream)
                     }
                 } ?: emptyList()
-                Log.d(TAG, "Streams success addon=$addonName count=${streams.size} url=$streamUrl")
+                Log.d(TAG, "Streams success addon=$addonName count=${streams.size}")
                 NetworkResult.Success(streams)
             }
             is NetworkResult.Error -> {
                 Log.w(
                     TAG,
-                    "Streams failed addon=$addonName code=${result.code} message=${result.message} url=$streamUrl"
+                    "Streams failed addon=$addonName code=${result.code} message=${result.message}"
                 )
                 result
             }
@@ -988,7 +989,7 @@ class StreamRepositoryImpl @Inject constructor(
     ): String? {
         if (attemptedAddonNames.isEmpty()) {
             // Default installs have no stream addon (Cinemeta / OpenSubtitles / Kitsu are metadata
-            // only), so the built-in CinemaOS sources are the only stream sources. When they ran, the
+            // only), so the built-in BNKHUB sources are the only stream sources. When they ran, the
             // "no installed addon supports streams" text blamed addons for a network / no-result failure.
             return when {
                 builtInSourcesUnreachable -> context.getString(R.string.error_stream_sources_unreachable)

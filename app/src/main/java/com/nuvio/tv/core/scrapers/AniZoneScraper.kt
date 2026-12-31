@@ -12,7 +12,7 @@ import org.json.JSONObject
  */
 class AniZoneScraper(private val http: CinemaHttp) : CinemaScraper {
     override val id = "cinemaos-anizone"
-    override val name = "CinemaOS · AniZone"
+    override val name = "BNKHUB · AniZone"
     override val description = "AniZone HLS (anime, 1080p, Japanese audio with subtitles)"
     override val budgetMs = 13_000L
 

@@ -1314,7 +1314,7 @@ open class MainActivity : ComponentActivity() {
                             focusedSplashTheme = null
                             hasSelectedProfileThisSession = false
                         }
-                        // "Switch profile" from Settings > CinemaOS Account.
+                        // "Switch profile" from Settings > BNKHUB Account.
                         LaunchedEffect(Unit) {
                             com.nuvio.tv.core.profile.ProfileSwitchRequests.requests.collect {
                                 handleSwitchProfile()
@@ -2015,13 +2015,13 @@ private fun LegacySidebarButton(
 }
 }
 
-/** CinemaOS default navigation: floating glass pill top bar. Set false to fall back to the sidebar modes. */
+/** BNKHUB default navigation: floating glass pill top bar. Set false to fall back to the sidebar modes. */
 private const val USE_CINEMA_TOP_BAR = true
 
-/** CinemaOS: Discover is always a top-bar tab (and Search shows only search UI). */
+/** BNKHUB: Discover is always a top-bar tab (and Search shows only search UI). */
 private const val CINEMAOS_DISCOVER_TAB = true
 
-/** CinemaOS: no first-run setup; "Who's watching" shows when there is more than one profile or a PIN. */
+/** BNKHUB: no first-run setup; "Who's watching" shows when there is more than one profile or a PIN. */
 private const val CINEMAOS_SHOW_ONBOARDING = false
 private const val CINEMAOS_SHOW_PROFILES = true
 

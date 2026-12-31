@@ -16,7 +16,7 @@ internal fun shouldShowDiscoverInSearch(
     query: String,
     submittedQuery: String
 ): Boolean =
-    // CinemaOS: Discover is its own tab; Search shows only search UI.
+    // BNKHUB: Discover is its own tab; Search shows only search UI.
     false && discoverLocation == DiscoverLocation.IN_SEARCH &&
         query.trim().length < MIN_SEARCH_QUERY_LENGTH &&
         submittedQuery.isBlank()

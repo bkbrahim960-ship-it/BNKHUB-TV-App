@@ -9,7 +9,7 @@ import java.net.URLEncoder
  */
 class Movies4uScraper(private val http: CinemaHttp) : CinemaScraper {
     override val id = "cinemaos-movies4u"
-    override val name = "CinemaOS · Movies4u"
+    override val name = "BNKHUB · Movies4u"
     override val description = "Movies4u HubCloud MKV links (Hindi + English, multi audio)"
     override val budgetMs = 26_000L
 
@@ -24,7 +24,7 @@ class Movies4uScraper(private val http: CinemaHttp) : CinemaScraper {
         if (!Regex("^\\d+$").matches(req.tmdbId)) return emptyList()
         val brief = http.tmdbBrief(if (req.isMovie) "movie" else "tv", req.tmdbId)
         if (brief.title.isBlank()) return emptyList()
-        val base = domains.candidates("movies4u_site", "https://new9.movies4u.garden").firstOrNull() ?: return emptyList()
+        val base = domains.candidates("movies4u", "https://new9.movies4u.garden").firstOrNull() ?: return emptyList()
         val headers = mapOf("User-Agent" to CinemaHttp.SAFARI_UA, "Accept" to "text/html,application/json,*/*;q=0.8")
 
         val post = search(base, brief, req, headers) ?: return emptyList()

@@ -34,7 +34,7 @@ class ThemeDataStore @Inject constructor(
     private val amoledModeKey = booleanPreferencesKey("amoled_mode")
     private val amoledSurfacesModeKey = booleanPreferencesKey("amoled_surfaces_mode")
     private val settingsUiStyleKey = stringPreferencesKey("settings_ui_style")
-    // CinemaOS: one-time migration flag; until the user picks a style after this build, default to Minimal (ZEN).
+    // BNKHUB: one-time migration flag; until the user picks a style after this build, default to Minimal (ZEN).
     private val settingsUiStyleMinimalMigratedKey = booleanPreferencesKey("settings_ui_style_minimal_migrated")
 
     val themeSelection: Flow<ThemeSelection> = profileManager.activeProfileId.flatMapLatest { pid ->

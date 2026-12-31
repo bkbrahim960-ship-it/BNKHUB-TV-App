@@ -151,7 +151,8 @@ object FrameRateUtils {
         val raw: Float,
         val snapped: Float,
         val videoWidth: Int? = null,
-        val videoHeight: Int? = null
+        val videoHeight: Int? = null,
+        val interlaced: Boolean = false
     )
 
     internal data class DisplayModeSpec(
@@ -484,6 +485,17 @@ object FrameRateUtils {
             else -> formatFrameRate
         }
     }
+
+    /**
+     * Interlaced video is shown one picture per field once the decoder deinterlaces it, so 25 and 30 fps
+     * interlaced needs 50 and 60 Hz. At the frame rate every second picture is dropped.
+     */
+    fun displayRateFor(frameRate: Float, interlaced: Boolean): Float =
+        if (interlaced && frameRate in 24.9f..30.1f) frameRate * 2f else frameRate
+
+    /** The display shows the frame rate of an interlaced 25 or 30 fps video instead of its field rate. */
+    fun isFrameRateNotFieldRate(refreshRate: Float, frameRate: Float): Boolean =
+        displayRateFor(frameRate, interlaced = true) != frameRate && matchesTargetRefresh(refreshRate, frameRate)
 
     // Samples come in decode order. With B-frames that is not presentation order, and the newest samples
     // of any read can be ahead of frames that were never read, so sort and leave those out.
@@ -1362,9 +1374,13 @@ object FrameRateUtils {
     internal fun detectFrameRateFromLocalFile(
         context: Context,
         file: java.io.File,
-        allowTimestampSampling: Boolean = true
+        allowTimestampSampling: Boolean = true,
+        isCancelled: () -> Boolean = NEVER_CANCELLED
     ): FrameRateDetection? {
-        detectFrameRateWithNextLibFromLocalFile(context, file)?.let { return it }
+        if (isCancelled()) return null
+        detectFrameRateWithNextLibFromLocalFile(context, file)?.let {
+            return if (localFileInterlaced(file)) it.copy(interlaced = true) else it
+        }
 
         return detectFrameRateWithExtractor(
             context = context,
@@ -1372,6 +1388,43 @@ object FrameRateUtils {
             headers = emptyMap(),
             allowTimestampSampling = allowTimestampSampling
         )
+    }
+
+    private const val INTERLACE_HEAD_BYTES = 4 * 1024 * 1024
+
+    private fun localFileInterlaced(file: java.io.File): Boolean {
+        if (hasEbmlHeader(file)) {
+            val fromHead = runCatching {
+                val size = minOf(file.length(), INTERLACE_HEAD_BYTES.toLong()).toInt()
+                val head = ByteArray(size)
+                java.io.RandomAccessFile(file, "r").use { it.readFully(head) }
+                MatroskaAfrProbe.videoInterlaceFromHead(head)
+            }.getOrNull()
+            if (fromHead != null) return fromHead
+        }
+        return runCatching {
+            val extractor = MediaExtractor()
+            try {
+                extractor.setDataSource(file.absolutePath)
+                (0 until extractor.trackCount).map { extractor.getTrackFormat(it) }
+                    .firstOrNull { it.getString(android.media.MediaFormat.KEY_MIME)?.startsWith("video/") == true }
+                    ?.let { mediaFormatInterlaced(it) } == true
+            } finally {
+                extractor.release()
+            }
+        }.getOrDefault(false)
+    }
+
+    private fun mediaFormatInterlaced(format: android.media.MediaFormat): Boolean {
+        val mime = format.getString(android.media.MediaFormat.KEY_MIME)
+        val setup = listOf("csd-0", "csd-1").mapNotNull { key ->
+            runCatching { format.getByteBuffer(key) }.getOrNull()?.let { buffer ->
+                val copy = buffer.duplicate()
+                copy.rewind()
+                ByteArray(copy.remaining()).also { copy.get(it) }
+            }
+        }
+        return VideoInterlace.isInterlaced(mime, setup)
     }
 
     internal fun detectFrameRateWithNextLibFromLocalFile(
@@ -1493,6 +1546,7 @@ object FrameRateUtils {
                 ?.runCatching { getInteger(android.media.MediaFormat.KEY_HEIGHT) }
                 ?.getOrNull()
                 ?.takeIf { it > 0 }
+            val interlaced = videoFormat?.let(::mediaFormatInterlaced) == true
 
             val declaredFrameRate = videoFormat
                 ?.takeIf { it.containsKey(android.media.MediaFormat.KEY_FRAME_RATE) }
@@ -1503,7 +1557,8 @@ object FrameRateUtils {
                     raw = declaredFrameRate,
                     snapped = snapToStandardRate(declaredFrameRate),
                     videoWidth = detectedVideoWidth,
-                    videoHeight = detectedVideoHeight
+                    videoHeight = detectedVideoHeight,
+                    interlaced = interlaced
                 )
             }
 
@@ -1533,7 +1588,8 @@ object FrameRateUtils {
                 raw = measured,
                 snapped = snapProbeRateByFrameDuration(measured, averageFrameDurationUs),
                 videoWidth = detectedVideoWidth,
-                videoHeight = detectedVideoHeight
+                videoHeight = detectedVideoHeight,
+                interlaced = interlaced
             )
         } catch (e: Exception) {
             Log.w(TAG, "Frame rate probe failed: ${e.message}")

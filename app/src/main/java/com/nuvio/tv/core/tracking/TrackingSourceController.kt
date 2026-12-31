@@ -106,7 +106,9 @@ class TrackingSourceController @Inject constructor(
                     provider.retainsLocalProgress(contentId)
                 }
             }
-            watchedItemsPreferences.clearAllKeepingPendingProviderMarks(profileId)
+            // The marks stay: a tracker may not know everything watched here, and this also runs by
+            // itself when a lost tracker connection comes back.
+            watchedItemsPreferences.setDeltaState(cursor = 0L, initialized = false, profileId = profileId)
             watchedSeriesStateHolder.update(emptySet())
             provider.refresh(TrackingRefreshIntent.USER_INITIATED)
         } else if (source == WatchProgressSource.NUVIO_SYNC) {

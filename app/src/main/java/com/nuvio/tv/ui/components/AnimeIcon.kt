@@ -8,7 +8,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.dp
 
-/** Cat-ear face from the CinemaOS phone app's bottom dock, used for the Anime tab. */
+/** Cat-ear face from the BNKHUB phone app's bottom dock, used for the Anime tab. */
 internal val AnimeIcon: ImageVector by lazy {
     ImageVector.Builder("Anime", 24.dp, 24.dp, 24f, 24f).apply {
         addPath(

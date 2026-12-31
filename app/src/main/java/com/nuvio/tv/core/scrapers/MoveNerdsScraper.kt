@@ -11,7 +11,7 @@ import java.net.URLEncoder
  */
 class MoveNerdsScraper(private val http: CinemaHttp) : CinemaScraper {
     override val id = "cinemaos-movenerds"
-    override val name = "CinemaOS · MoveNerds"
+    override val name = "BNKHUB · MoveNerds"
     override val description = "MoveNerds HLS (several servers, English / Hindi / Tamil / Telugu)"
     override val budgetMs = 15_000L
 

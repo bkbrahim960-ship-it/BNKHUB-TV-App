@@ -16,6 +16,7 @@ import com.nuvio.tv.ui.screens.search.DiscoverTmdbSource
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -107,6 +108,7 @@ class ProviderViewModel @Inject constructor(
         _uiState.update { it.copy(isLoadingMore = true) }
         loadJob = viewModelScope.launch {
             val result = runCatching { fetch(page + 1, state.tab, state.sort) }.getOrNull()
+            ensureActive()
             if (result == null) {
                 _uiState.update { it.copy(isLoadingMore = false, hasMore = false) }
                 return@launch
@@ -135,6 +137,8 @@ class ProviderViewModel @Inject constructor(
                 region = FALLBACK_REGION
                 result = runCatching { fetch(1, state.tab, state.sort) }.getOrNull()
             }
+            // Another tab or order was picked meanwhile: its own load owns the screen.
+            ensureActive()
             page = 1
             _uiState.update { current ->
                 if (result == null) {

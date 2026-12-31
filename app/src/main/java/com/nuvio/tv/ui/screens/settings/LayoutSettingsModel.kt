@@ -42,7 +42,7 @@ internal fun visibleLayoutSections(
     } else {
         LayoutSection.entries.filter { section ->
             (section != LayoutSection.FOCUSED_POSTER || focusedPosterHasOptions) &&
-                // CinemaOS uses the top bar, so the sidebar options do nothing; the Apple home has no
+                // BNKHUB uses the top bar, so the sidebar options do nothing; the Apple home has no
                 // card-depth styling either.
                 (!cinemaOsHome || (section != LayoutSection.SIDEBAR && section != LayoutSection.CARD_DEPTH))
         }

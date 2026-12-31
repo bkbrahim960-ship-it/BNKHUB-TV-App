@@ -177,6 +177,7 @@ class ExternalExtensionLoader @Inject constructor(
         .connectTimeout(60, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
         .followRedirects(true)
+        .followSslRedirects(false)
         .build()
 
     /** Cache of loaded MainAPI instances by scraper ID */
@@ -202,10 +203,20 @@ class ExternalExtensionLoader @Inject constructor(
      * Download a .cs3 DEX file for the given scraper.
      * Returns the local file path, or null on failure.
      */
-    suspend fun downloadExtension(scraperId: String, downloadUrl: String): File? = withContext(Dispatchers.IO) {
+    suspend fun downloadExtension(
+        scraperId: String,
+        downloadUrl: String,
+        fileHash: String? = null,
+    ): File? = withContext(Dispatchers.IO) {
         com.nuvio.tv.core.runtime.PluginRuntimeHooks.ensureCloudstreamInitialized()
         try {
             val targetFile = File(extensionsDir, "${safeFileName(scraperId)}.cs3")
+
+            // An extension runs inside the app, so its code never comes over an open connection.
+            if (!downloadUrl.startsWith("https://", ignoreCase = true)) {
+                Log.w(TAG, "Extension $scraperId not downloaded: its address is not https")
+                return@withContext null
+            }
 
             val request = Request.Builder()
                 .url(downloadUrl)
@@ -225,9 +236,14 @@ class ExternalExtensionLoader @Inject constructor(
                     return@withContext null
                 }
 
-                val bytes = response.body?.bytes() ?: return@withContext null
-                if (bytes.size > MAX_DEX_SIZE) {
-                    Log.w(TAG, "Extension $scraperId too large: ${bytes.size} bytes")
+                val body = response.body ?: return@withContext null
+                val bytes = readExtensionBytes(body.byteStream(), MAX_DEX_SIZE)
+                if (bytes == null) {
+                    Log.w(TAG, "Extension $scraperId too large")
+                    return@withContext null
+                }
+                if (!extensionHashMatches(bytes, fileHash)) {
+                    Log.e(TAG, "Extension $scraperId does not match the hash its repository lists")
                     return@withContext null
                 }
 
@@ -256,6 +272,8 @@ class ExternalExtensionLoader @Inject constructor(
                 Log.d(TAG, "Downloaded extension $scraperId: ${bytes.size} bytes -> ${targetFile.absolutePath}")
                 targetFile
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.e(TAG, "Error downloading extension $scraperId: ${e.message}", e)
             null
@@ -660,7 +678,7 @@ class ExternalExtensionLoader @Inject constructor(
     }
 
     fun deleteExtension(scraperId: String) {
-        apiCache.keys.filter { it.startsWith(scraperId) }.forEach { apiCache.remove(it) }
+        apiCache.keys.filter { it == scraperId || it.startsWith("$scraperId:") }.forEach { apiCache.remove(it) }
         classLoaderCache.remove(scraperId)
         extractorPreloadedIds.remove(scraperId)
         File(extensionsDir, "${safeFileName(scraperId)}.cs3").delete()
@@ -668,7 +686,7 @@ class ExternalExtensionLoader @Inject constructor(
     }
 
     fun evictCache(scraperId: String) {
-        apiCache.keys.filter { it.startsWith(scraperId) }.forEach { apiCache.remove(it) }
+        apiCache.keys.filter { it == scraperId || it.startsWith("$scraperId:") }.forEach { apiCache.remove(it) }
         classLoaderCache.remove(scraperId)
         extractorPreloadedIds.remove(scraperId)
     }

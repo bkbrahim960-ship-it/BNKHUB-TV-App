@@ -22,7 +22,7 @@ data class CinemaOsSession(
     val displayName: String? = null
 )
 
-/** Persists the CinemaOS session with values encrypted by an Android Keystore AES-GCM key. */
+/** Persists the BNKHUB session with values encrypted by an Android Keystore AES-GCM key. */
 @Singleton
 class CinemaOsAccountStore @Inject constructor(
     @ApplicationContext context: Context

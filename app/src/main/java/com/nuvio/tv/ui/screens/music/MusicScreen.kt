@@ -1,6 +1,19 @@
 package com.nuvio.tv.ui.screens.music
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.platform.LocalContext
+import androidx.hilt.navigation.compose.hiltViewModel
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.encodeToString
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -115,6 +128,24 @@ private suspend fun <T> loadOrFail(block: suspend () -> T): Load<T> = try {
 @Composable
 fun MusicScreen() {
     val playback by MusicPlayer.state.collectAsState()
+    val profiles: com.nuvio.tv.ui.screens.profile.ProfileSelectionViewModel = hiltViewModel()
+    val profile by profiles.activeProfileId.collectAsState()
+    val prefs = LocalContext.current.getSharedPreferences("music_$profile", 0)
+    fun saved(key: String) = runCatching {
+        Json.decodeFromString<List<MusicItem>>(prefs.getString(key, null) ?: "[]")
+    }.getOrDefault(emptyList())
+    var likes by remember(profile) { mutableStateOf(saved("likes")) }
+    var history by remember(profile) { mutableStateOf(saved("history")) }
+    var collection by remember(profile) { mutableStateOf<String?>(null) }
+    var expanded by remember { mutableStateOf(false) }
+    LaunchedEffect(playback.current?.id, playback.status) {
+        if (playback.current == null) expanded = false
+        val track = playback.current ?: return@LaunchedEffect
+        if (playback.status == MusicStatus.Playing && history.firstOrNull()?.id != track.id) {
+            history = (listOf(track) + history.filterNot { it.id == track.id }).take(100)
+            prefs.edit().putString("history", Json.encodeToString(history)).apply()
+        }
+    }
     var query by remember { mutableStateOf("") }
     var submitted by remember { mutableStateOf("") }
     var searchType by remember(submitted) { mutableStateOf(MusicSearchType.All) }
@@ -141,9 +172,6 @@ fun MusicScreen() {
     BackHandler(enabled = pages.isNotEmpty()) { pages.removeAt(pages.lastIndex) }
     BackHandler(enabled = pages.isEmpty() && selectedMood != null) { selectedMood = null }
 
-    LaunchedEffect(Unit) {
-        moodChips = runCatching { MusicCatalog.homeMoods() }.getOrDefault(emptyList())
-    }
     LaunchedEffect(discovery, discoveryReload) {
         when (discovery) {
             Discovery.Moods -> {
@@ -167,6 +195,7 @@ fun MusicScreen() {
     LaunchedEffect(homeReload) {
         home = Load.Loading
         home = loadOrFail { MusicCatalog.home(forceRefresh = homeReload > 0) }
+        moodChips = runCatching { MusicCatalog.homeMoods() }.getOrDefault(emptyList())
     }
     LaunchedEffect(submitted, searchType, searchReload) {
         if (submitted.isBlank()) return@LaunchedEffect
@@ -201,152 +230,206 @@ fun MusicScreen() {
         }
     }
 
+    BackHandler(enabled = collection != null && openPage == null) { collection = null }
+    BackHandler(enabled = expanded) { expanded = false }
     val horizontal = 48.dp
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(top = 32.dp, bottom = 64.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
-    ) {
-        item(key = "header") {
-            Column(Modifier.padding(horizontal = horizontal)) {
-                Text(
-                    text = stringResource(R.string.music_title),
-                    style = NuvioTheme.textStyles.sectionTitle,
-                    color = NuvioTheme.colors.TextPrimary,
-                    fontSize = 32.sp,
-                    fontWeight = FontWeight.Bold,
-                )
-                Spacer(Modifier.height(12.dp))
-                NuvioTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    placeholder = stringResource(R.string.music_search_hint),
-                    modifier = Modifier.width(640.dp),
-                )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = stringResource(R.string.music_in_screen_note),
-                    color = NuvioTheme.colors.TextSecondary,
-                    fontSize = 13.sp,
-                )
+    Column(Modifier.fillMaxSize()) {
+        // The player stays above the list: YouTube's player must be visible while it plays, and a list
+        // drops what scrolls out of view, which would stop the song.
+        if (playback.current != null) {
+            val track = playback.current
+            val liked = likes.any { it.id == track?.id }
+            Box(if (expanded) Modifier.fillMaxSize() else Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                if (expanded) {
+                    AsyncImage(track?.thumbnail, null, Modifier.fillMaxSize().blur(42.dp), contentScale = ContentScale.Crop)
+                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .74f)))
+                }
+                NowPlaying(playback, Modifier.padding(horizontal = horizontal, vertical = 18.dp),
+                    expanded, { expanded = !expanded }, liked) {
+                    if (track != null) {
+                        likes = if (liked) likes.filterNot { it.id == track.id } else listOf(track) + likes
+                        prefs.edit().putString("likes", Json.encodeToString(likes)).apply()
+                    }
+                }
             }
         }
-        if (playback.current != null) {
-            item(key = "now-playing") { NowPlaying(playback, Modifier.padding(horizontal = horizontal)) }
-            val upcoming = playback.queue.drop(playback.index + 1).take(20)
-            if (upcoming.isNotEmpty() && openPage == null && submitted.isBlank()) {
-                item(key = "up-next") {
-                    CardShelf(
-                        title = stringResource(R.string.music_up_next),
-                        items = upcoming,
-                        horizontal = horizontal,
-                        onClick = { item -> MusicPlayer.playAt(playback.queue.indexOfFirst { it.key == item.key }) },
+        if (!expanded) LazyColumn(
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            contentPadding = PaddingValues(top = if (playback.current != null) 20.dp else 32.dp, bottom = 64.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            item(key = "header") {
+                Column(Modifier.padding(horizontal = horizontal)) {
+                    Text(
+                        text = stringResource(R.string.music_title),
+                        style = NuvioTheme.textStyles.sectionTitle,
+                        color = NuvioTheme.colors.TextPrimary,
+                        fontSize = 32.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    NuvioTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        placeholder = stringResource(R.string.music_search_hint),
+                        modifier = Modifier.width(640.dp),
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(R.string.music_in_screen_note),
+                        color = NuvioTheme.colors.TextSecondary,
+                        fontSize = 13.sp,
                     )
                 }
             }
-        }
-        val activeMood = selectedMood
-        if (openPage == null && submitted.isBlank() && activeMood == null && moodChips.isNotEmpty()) {
-            item(key = "mood-chips") { MoodChipsRow(moodChips, horizontal) { selectedMood = it } }
-        }
-        val activeDiscovery = discovery
-        if (query.isNotBlank() && pastedId == null && suggestions.isNotEmpty()) {
-            item(key = "suggestions") {
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = horizontal),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    items(suggestions.take(6)) { suggestion ->
-                        Button(onClick = { query = suggestion; submitted = suggestion }) { Text(suggestion) }
+            if (playback.current != null) {
+                val upcoming = playback.queue.drop(playback.index + 1).take(20)
+                if (upcoming.isNotEmpty() && openPage == null && submitted.isBlank()) {
+                    item(key = "up-next") {
+                        CardShelf(
+                            title = stringResource(R.string.music_up_next),
+                            items = upcoming,
+                            horizontal = horizontal,
+                            onClick = { item -> MusicPlayer.playAt(playback.queue.indexOfFirst { it.key == item.key }) },
+                        )
                     }
                 }
             }
-        }
-        if (openPage == null && query.isBlank() && activeMood == null && activeDiscovery == null) {
-            item(key = "discovery") {
-                Row(Modifier.padding(horizontal = horizontal), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Discovery.entries.forEach { section ->
-                        Button(onClick = { discovery = section }) { Text(stringResource(section.label)) }
+            val activeMood = selectedMood
+            if (openPage == null && query.isBlank() && activeMood == null && discovery == null) {
+                if (collection == null) item(key = "made-for-you") {
+                    Box(Modifier.padding(horizontal = horizontal)) {
+                        MadeForYou((home as? Load.Ready)?.value.orEmpty(), likes, history.firstOrNull(), openItem)
                     }
                 }
+                item(key = "collections") {
+                    Row(Modifier.padding(horizontal = horizontal), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        listOf("Home", "Library", "History", "Liked songs").forEach { label ->
+                            Button(onClick = { collection = label.takeUnless { it == "Home" } }) { Text(label) }
+                        }
+                    }
+                }
+                if (collection == null && history.isNotEmpty()) item(key = "recent") {
+                    CardShelf("Recently played", history.take(15), horizontal) { openItem(it, history) }
+                }
             }
-        }
-        when {
-            pastedId != null -> item(key = "paste") {
-                Button(
-                    modifier = Modifier.padding(horizontal = horizontal),
-                    onClick = { MusicPlayer.startRadio(MusicItem(id = pastedId, title = query.trim())) },
-                ) { Text(stringResource(R.string.music_paste_play)) }
+            if (openPage == null && submitted.isBlank() && activeMood == null && collection == null && moodChips.isNotEmpty()) {
+                item(key = "mood-chips") { MoodChipsRow(moodChips, horizontal) { selectedMood = it } }
             }
-            openPage != null -> pageContent(openPage, pageData, horizontal, openItem) { pageReload++ }
-            submitted.isNotBlank() -> {
-                item(key = "search-types") {
+            val activeDiscovery = discovery
+            if (query.isNotBlank() && pastedId == null && suggestions.isNotEmpty()) {
+                item(key = "suggestions") {
                     LazyRow(
                         contentPadding = PaddingValues(horizontal = horizontal),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        items(MusicSearchType.entries) { type ->
-                            Button(onClick = { searchType = type }) {
-                                Text(
-                                    stringResource(type.label()),
-                                    fontWeight = if (searchType == type) FontWeight.Bold else FontWeight.Normal,
-                                )
-                            }
-                        }
-                    }
-                }
-                shelvesContent(results, R.string.music_search_failed, horizontal, true, openItem) { searchReload++ }
-            }
-            activeMood != null -> {
-                item(key = "mood-header") {
-                    Text(
-                        activeMood.title,
-                        style = NuvioTheme.textStyles.sectionTitle,
-                        color = NuvioTheme.colors.TextPrimary,
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = horizontal),
-                    )
-                }
-                shelvesContent(moodShelves, R.string.music_home_failed, horizontal, true, openItem) { moodReload++ }
-            }
-            activeDiscovery == Discovery.Moods -> when (val data = groups) {
-                Load.Loading -> item(key = "moods-loading") {
-                    Text("…", modifier = Modifier.padding(horizontal = horizontal))
-                }
-                Load.Failed -> item(key = "moods-failed") {
-                    RetryBlock(stringResource(R.string.music_home_failed), horizontal) { discoveryReload++ }
-                }
-                is Load.Ready -> data.value.forEachIndexed { index, group ->
-                    item(key = "moods-$index") {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            if (group.title.isNotBlank()) {
-                                Text(group.title, modifier = Modifier.padding(horizontal = horizontal))
-                            }
-                            MoodChipsRow(group.moods, horizontal) { selectedMood = it }
+                        items(suggestions.take(6)) { suggestion ->
+                            Button(onClick = { query = suggestion; submitted = suggestion }) { Text(suggestion) }
                         }
                     }
                 }
             }
-            activeDiscovery != null -> {
-                item(key = "discovery-title") {
-                    Text(
-                        stringResource(activeDiscovery.label),
-                        style = NuvioTheme.textStyles.sectionTitle,
-                        color = NuvioTheme.colors.TextPrimary,
-                        modifier = Modifier.padding(horizontal = horizontal),
-                    )
+            if (openPage == null && query.isBlank() && activeMood == null && activeDiscovery == null && collection == null) {
+                item(key = "discovery") {
+                    Row(Modifier.padding(horizontal = horizontal), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Discovery.entries.forEach { section ->
+                            Button(onClick = { discovery = section }) { Text(stringResource(section.label)) }
+                        }
+                    }
                 }
-                shelvesContent(discoveryShelves, R.string.music_home_failed, horizontal, true, openItem) { discoveryReload++ }
             }
-            else -> shelvesContent(home, R.string.music_home_failed, horizontal, false, openItem) { homeReload++ }
+            when {
+                pastedId != null -> item(key = "paste") {
+                    Button(
+                        modifier = Modifier.padding(horizontal = horizontal),
+                        onClick = { MusicPlayer.startRadio(MusicItem(id = pastedId, title = query.trim())) },
+                    ) { Text(stringResource(R.string.music_paste_play)) }
+                }
+                openPage != null -> pageContent(openPage, pageData, horizontal, openItem) { pageReload++ }
+                submitted.isNotBlank() -> {
+                    item(key = "search-types") {
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = horizontal),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            items(MusicSearchType.entries) { type ->
+                                Button(onClick = { searchType = type }) {
+                                    Text(
+                                        stringResource(type.label()),
+                                        fontWeight = if (searchType == type) FontWeight.Bold else FontWeight.Normal,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    shelvesContent(results, R.string.music_search_failed, horizontal, true, openItem) { searchReload++ }
+                }
+                activeMood != null -> {
+                    item(key = "mood-header") {
+                        Text(
+                            activeMood.title,
+                            style = NuvioTheme.textStyles.sectionTitle,
+                            color = NuvioTheme.colors.TextPrimary,
+                            fontSize = 24.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = horizontal),
+                        )
+                    }
+                    shelvesContent(moodShelves, R.string.music_home_failed, horizontal, true, openItem) { moodReload++ }
+                }
+                activeDiscovery == Discovery.Moods -> when (val data = groups) {
+                    Load.Loading -> item(key = "moods-loading") {
+                        Text("…", modifier = Modifier.padding(horizontal = horizontal))
+                    }
+                    Load.Failed -> item(key = "moods-failed") {
+                        RetryBlock(stringResource(R.string.music_home_failed), horizontal) { discoveryReload++ }
+                    }
+                    is Load.Ready -> data.value.forEachIndexed { index, group ->
+                        item(key = "moods-$index") {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (group.title.isNotBlank()) {
+                                    Text(group.title, modifier = Modifier.padding(horizontal = horizontal))
+                                }
+                                MoodChipsRow(group.moods, horizontal) { selectedMood = it }
+                            }
+                        }
+                    }
+                }
+                activeDiscovery != null -> {
+                    item(key = "discovery-title") {
+                        Text(
+                            stringResource(activeDiscovery.label),
+                            style = NuvioTheme.textStyles.sectionTitle,
+                            color = NuvioTheme.colors.TextPrimary,
+                            modifier = Modifier.padding(horizontal = horizontal),
+                        )
+                    }
+                    shelvesContent(discoveryShelves, R.string.music_home_failed, horizontal, true, openItem) { discoveryReload++ }
+                }
+                collection != null -> {
+                    val tracks = when (collection) {
+                        "History" -> history
+                        "Liked songs" -> likes
+                        else -> (likes + history).distinctBy { it.id }
+                    }
+                    item { Text(collection.orEmpty(), Modifier.padding(horizontal = horizontal), fontSize = 24.sp, color = Color.White) }
+                    if (tracks.isEmpty()) item {
+                        Text("Play or like a song to see it here", Modifier.padding(horizontal = horizontal), color = NuvioTheme.colors.TextSecondary)
+                    }
+                    items(tracks, key = { it.id }) { track -> TrackRow(track, horizontal) { openItem(track, tracks) } }
+                }
+                else -> shelvesContent(home, R.string.music_home_failed, horizontal, false, openItem) { homeReload++ }
+            }
         }
     }
 }
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
-private fun NowPlaying(playback: MusicPlaybackState, modifier: Modifier) {
+private fun NowPlaying(
+    playback: MusicPlaybackState, modifier: Modifier, expanded: Boolean, toggle: () -> Unit,
+    liked: Boolean, toggleLike: () -> Unit,
+) {
     val current = playback.current ?: return
     var showLyrics by remember { mutableStateOf(false) }
     var lyrics by remember(current.id) { mutableStateOf<Lyrics?>(null) }
@@ -355,89 +438,107 @@ private fun NowPlaying(playback: MusicPlaybackState, modifier: Modifier) {
             lyrics = MusicCatalog.lyrics(current.title, current.artistLine, current.duration)
         }
     }
-    Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        // YouTube asks for an embedded player of at least 200 by 200 pixels.
-        Box(
-            Modifier.width(400.dp).height(225.dp).clip(RoundedCornerShape(12.dp)).background(NuvioTheme.colors.BackgroundCard),
-        ) {
-            MusicPlayerSurface(Modifier.fillMaxSize())
-        }
-        Spacer(Modifier.width(24.dp))
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.music_now_playing), color = NuvioTheme.colors.TextSecondary, fontSize = 13.sp)
-            Text(
-                current.title,
-                color = NuvioTheme.colors.TextPrimary,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (current.artistLine.isNotBlank()) {
-                Text(current.artistLine, color = NuvioTheme.colors.TextSecondary, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Column(modifier.fillMaxWidth()) {
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            // YouTube asks for an embedded player of at least 200 by 200 pixels.
+            Box(
+                Modifier.fillMaxWidth(.42f).height(if (expanded) 240.dp else 204.dp).clip(RoundedCornerShape(12.dp)).background(NuvioTheme.colors.BackgroundCard),
+            ) {
+                MusicPlayerSurface(Modifier.fillMaxSize())
             }
-            if (playback.durationSeconds > 0) {
-                Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.width(24.dp))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.music_now_playing), color = NuvioTheme.colors.TextSecondary, fontSize = 13.sp)
                 Text(
-                    "${formatMusicDuration(playback.positionSeconds.toInt()).ifEmpty { "0:00" }} / ${formatMusicDuration(playback.durationSeconds.toInt())}",
-                    color = NuvioTheme.colors.TextSecondary,
-                    fontSize = 13.sp,
+                    current.title,
+                    color = NuvioTheme.colors.TextPrimary,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(Modifier.height(4.dp))
-                Box(Modifier.width(360.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(NuvioTheme.colors.BackgroundCard)) {
-                    Box(
-                        Modifier.fillMaxWidth((playback.positionSeconds / playback.durationSeconds).toFloat().coerceIn(0f, 1f))
-                            .height(4.dp).background(NuvioTheme.colors.TextPrimary),
+                if (current.artistLine.isNotBlank()) {
+                    Text(current.artistLine, color = NuvioTheme.colors.TextSecondary, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                if (playback.durationSeconds > 0) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "${formatMusicDuration(playback.positionSeconds.toInt()).ifEmpty { "0:00" }} / ${formatMusicDuration(playback.durationSeconds.toInt())}",
+                        color = NuvioTheme.colors.TextSecondary,
+                        fontSize = 13.sp,
                     )
+                    Spacer(Modifier.height(4.dp))
+                    Box(Modifier.width(360.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(NuvioTheme.colors.BackgroundCard)) {
+                        Box(
+                            Modifier.fillMaxWidth((playback.positionSeconds / playback.durationSeconds).toFloat().coerceIn(0f, 1f))
+                                .height(4.dp).background(NuvioTheme.colors.TextPrimary),
+                        )
+                    }
+                }
+                statusText(playback)?.let {
+                    Spacer(Modifier.height(6.dp))
+                    Text(it, color = androidx.compose.ui.graphics.Color(0xFFFF6B6B), fontSize = 13.sp)
+                }
+                Spacer(Modifier.height(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    IconButton(onClick = { MusicPlayer.toggleShuffle() }) {
+                        Icon(
+                            Icons.Rounded.Shuffle,
+                            contentDescription = stringResource(R.string.music_shuffle),
+                            tint = if (playback.shuffle) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextSecondary,
+                        )
+                    }
+                    IconButton(onClick = MusicPlayer::previous) {
+                        Icon(Icons.Rounded.SkipPrevious, contentDescription = stringResource(R.string.music_previous))
+                    }
+                    val playing = playback.status == MusicStatus.Playing || playback.status == MusicStatus.Loading
+                    IconButton(onClick = MusicPlayer::togglePause) {
+                        Icon(
+                            if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                            contentDescription = stringResource(if (playing) R.string.music_pause else R.string.music_play),
+                        )
+                    }
+                    IconButton(onClick = MusicPlayer::next, enabled = playback.hasNext) {
+                        Icon(Icons.Rounded.SkipNext, contentDescription = stringResource(R.string.music_next))
+                    }
+                    IconButton(onClick = { MusicPlayer.cycleRepeat() }) {
+                        Icon(
+                            if (playback.repeat == MusicRepeat.One) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
+                            contentDescription = stringResource(R.string.music_repeat),
+                            tint = if (playback.repeat != MusicRepeat.Off) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextSecondary,
+                        )
+                    }
+                    IconButton(onClick = MusicPlayer::stop) {
+                        Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.music_stop))
+                    }
+                }
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    item { Button(onClick = toggle) { Text(if (expanded) "Close" else "Now playing") } }
+                    item { Button(onClick = toggleLike) { Text(if (liked) "Liked" else "Like") } }
+                    item { Button(onClick = { if (!expanded) toggle(); showLyrics = true }) { Text(stringResource(R.string.music_lyrics)) } }
+                    item { Button(onClick = { if (!expanded) toggle(); showLyrics = false }) { Text(stringResource(R.string.music_up_next)) } }
+                    item { Button(onClick = { MusicPlayer.seekTo((playback.positionSeconds - 5).coerceAtLeast(0.0)) }) { Text("−5s") } }
+                    item { Button(onClick = { MusicPlayer.seekTo((playback.positionSeconds + 5).coerceAtMost(playback.durationSeconds)) }) { Text("+5s") } }
                 }
             }
-            statusText(playback)?.let {
-                Spacer(Modifier.height(6.dp))
-                Text(it, color = androidx.compose.ui.graphics.Color(0xFFFF6B6B), fontSize = 13.sp)
-            }
-            Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                IconButton(onClick = { MusicPlayer.toggleShuffle() }) {
-                    Icon(
-                        Icons.Rounded.Shuffle,
-                        contentDescription = stringResource(R.string.music_shuffle),
-                        tint = if (playback.shuffle) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextSecondary,
-                    )
-                }
-                IconButton(onClick = MusicPlayer::previous) {
-                    Icon(Icons.Rounded.SkipPrevious, contentDescription = stringResource(R.string.music_previous))
-                }
-                val playing = playback.status == MusicStatus.Playing || playback.status == MusicStatus.Loading
-                IconButton(onClick = MusicPlayer::togglePause) {
-                    Icon(
-                        if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                        contentDescription = stringResource(if (playing) R.string.music_pause else R.string.music_play),
-                    )
-                }
-                IconButton(onClick = MusicPlayer::next, enabled = playback.hasNext) {
-                    Icon(Icons.Rounded.SkipNext, contentDescription = stringResource(R.string.music_next))
-                }
-                IconButton(onClick = { MusicPlayer.cycleRepeat() }) {
-                    Icon(
-                        if (playback.repeat == MusicRepeat.One) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
-                        contentDescription = stringResource(R.string.music_repeat),
-                        tint = if (playback.repeat != MusicRepeat.Off) NuvioTheme.colors.TextPrimary else NuvioTheme.colors.TextSecondary,
-                    )
-                }
-                IconButton(onClick = MusicPlayer::stop) {
-                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.music_stop))
-                }
-            }
-            Button(onClick = { showLyrics = !showLyrics }) { Text(stringResource(R.string.music_lyrics)) }
+        }
+        if (expanded) {
             if (showLyrics) {
-                val trackLyrics = lyrics
-                val line = when {
-                    trackLyrics == null -> "…"
-                    trackLyrics.isEmpty -> stringResource(R.string.music_lyrics_none)
-                    trackLyrics.isSynced -> trackLyrics.lines.lastOrNull { it.at <= playback.positionSeconds * 1000 }?.text.orEmpty()
-                    else -> trackLyrics.plain
+                    val trackLyrics = lyrics
+                    val line = when {
+                        trackLyrics == null -> "…"
+                        trackLyrics.isEmpty -> stringResource(R.string.music_lyrics_none)
+                        trackLyrics.isSynced -> trackLyrics.lines.lastOrNull { it.at <= playback.positionSeconds * 1000 }?.text.orEmpty()
+                        else -> trackLyrics.plain
+                    }
+                    Text(line, color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(vertical = 20.dp), maxLines = 4, overflow = TextOverflow.Ellipsis)
+            } else {
+                LazyColumn(Modifier.height(180.dp)) {
+                    itemsIndexed(playback.queue) { index, item ->
+                        TrackRow(item, 0.dp) { MusicPlayer.jumpTo(index) }
+                    }
                 }
-                Text(line, color = NuvioTheme.colors.TextPrimary, maxLines = 6, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -577,7 +678,7 @@ private fun CardShelf(
             contentPadding = PaddingValues(horizontal = horizontal, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            items(items, key = { it.key }) { item ->
+            itemsIndexed(items, key = { i, it -> "$i:${it.key}" }) { _, item ->
                 Card(
                     onClick = { onClick(item) },
                     modifier = Modifier.width(180.dp),
@@ -635,6 +736,95 @@ private fun Art(url: String?, size: Int, round: Boolean = false) {
             Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = NuvioTheme.colors.TextSecondary)
         } else {
             AsyncImage(model = url, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        }
+    }
+}
+
+// Port of the centered "Made for you" deck in VyseTV 1f9509d, music_page.dart (GPL-3.0).
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun MadeForYou(
+    shelves: List<MusicShelf>, likes: List<MusicItem>, recent: MusicItem?,
+    openPick: (MusicItem, List<MusicItem>) -> Unit,
+) {
+    val picks = remember(shelves) {
+        shelves.flatMap { it.items }.filter { it.kind in listOf("album", "playlist") && it.thumbnail != null }
+            .distinctBy { it.id }.take(14)
+    }
+    val songs = remember(shelves) { shelves.flatMap { it.items }.filter { it.isPlayable } }
+    if (picks.isEmpty() && songs.isEmpty() && recent == null && likes.isEmpty()) return
+    val middle = picks.size / 2
+    val cards = picks.take(middle) + listOf<MusicItem?>(null) + picks.drop(middle)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val large = maxWidth > 620.dp
+        val width = if (large) 190.dp else 150.dp
+        val inset = ((maxWidth - width) / 2).coerceAtLeast(0.dp)
+        val position = rememberLazyListState(initialFirstVisibleItemIndex = middle)
+        LaunchedEffect(middle) { position.scrollToItem(middle) }
+        val scope = rememberCoroutineScope()
+        Column {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Made for you", fontSize = if (large) 42.sp else 32.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f), color = Color.White)
+                if (large && picks.isNotEmpty()) {
+                    for (step in listOf(-1, 1)) {
+                        IconButton(onClick = {
+                            scope.launch {
+                                val index = (position.firstVisibleItemIndex + step).coerceIn(cards.indices)
+                                position.animateScrollToItem(index)
+                            }
+                        }) { Text(if (step < 0) "‹" else "›", fontSize = 26.sp, color = Color.White) }
+                    }
+                }
+            }
+            LazyRow(
+                state = position, contentPadding = PaddingValues(horizontal = inset, vertical = 18.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                flingBehavior = rememberSnapFlingBehavior(position),
+            ) {
+                itemsIndexed(cards) { index, card ->
+                    val action = {
+                        when {
+                            card != null -> openPick(card, picks)
+                            likes.size >= 5 -> MusicPlayer.play(likes.shuffled())
+                            recent != null -> MusicPlayer.startRadio(recent)
+                            songs.isNotEmpty() -> MusicPlayer.play(songs.shuffled())
+                            likes.isNotEmpty() -> MusicPlayer.play(likes.shuffled())
+                            else -> picks.randomOrNull()?.let { openPick(it, picks) }
+                        }
+                        Unit
+                    }
+                    val tile = Modifier.width(width).height(width * 1.32f).graphicsLayer {
+                        val offset = index - position.firstVisibleItemIndex -
+                            position.firstVisibleItemScrollOffset / (width.toPx() + 12.dp.toPx())
+                        val tilt = offset.coerceIn(-2f, 2f)
+                        rotationZ = tilt * 4f
+                        scaleY = 1f - kotlin.math.abs(tilt) * .065f
+                        alpha = 1f - kotlin.math.abs(tilt) * .17f
+                    }
+                    Card(onClick = action, modifier = tile, shape = CardDefaults.shape(RoundedCornerShape(14.dp))) {
+                        Box(Modifier.fillMaxSize().background(Color(0xff1d1d20))) {
+                            if (card != null) {
+                                AsyncImage(model = card.thumbnail, contentDescription = null,
+                                    contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                            } else {
+                                Box(Modifier.align(Alignment.Center).size(58.dp).background(NuvioTheme.colors.TextPrimary, CircleShape),
+                                    contentAlignment = Alignment.Center) {
+                                    Icon(Icons.Rounded.Shuffle, contentDescription = "Shuffle", tint = Color.Black)
+                                }
+                            }
+                            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
+                                listOf(Color.Transparent, Color.Transparent, Color.Black.copy(alpha = .86f)))))
+                            Column(Modifier.align(Alignment.BottomStart).padding(12.dp)) {
+                                Text(card?.title ?: "Surprise me", color = Color.White, fontWeight = FontWeight.ExtraBold,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 14.sp)
+                                Text(card?.artistLine ?: "Pick something for me", color = Color.White.copy(alpha = .8f),
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp)
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

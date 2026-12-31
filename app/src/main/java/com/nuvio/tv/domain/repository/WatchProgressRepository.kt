@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.flowOf
  * Repository for managing watch progress data.
  */
 interface WatchProgressRepository {
-    /** Beacon-like final push of the latest position to the CinemaOS cloud (no-op by default). */
+    /** Beacon-like final push of the latest position to the BNKHUB cloud (no-op by default). */
     fun flushCinemaOsProgress(progress: com.nuvio.tv.domain.model.WatchProgress) {}
 
     /** Refreshes cloud history if the cache is stale, capped by [timeoutMs] (no-op by default). */

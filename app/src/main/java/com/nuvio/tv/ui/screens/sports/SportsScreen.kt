@@ -317,7 +317,7 @@ fun SportsScreen(
                         requesterFor = ::requesterFor,
                         onFocusKey = onFocusKey,
                         onItemClick = { card ->
-                            onNavigateToDetail(card.preview.id, card.preview.apiType, SportsAddon.BASE_URL)
+                            onNavigateToDetail(card.preview.id, card.preview.apiType, card.preview.sourceAddonBaseUrl ?: SportsAddon.BASE_URL)
                         },
                         onToggle = viewModel::toggleFavorite
                     )
@@ -332,7 +332,7 @@ fun SportsScreen(
                         requesterFor = ::requesterFor,
                         onFocusKey = onFocusKey,
                         onItemClick = { card ->
-                            onNavigateToDetail(card.preview.id, card.preview.apiType, SportsAddon.BASE_URL)
+                            onNavigateToDetail(card.preview.id, card.preview.apiType, card.preview.sourceAddonBaseUrl ?: SportsAddon.BASE_URL)
                         },
                         onRemove = { card -> viewModel.removeRecent(card.preview.id) },
                         onClear = viewModel::clearRecent
@@ -350,7 +350,7 @@ fun SportsScreen(
                             requesterFor = ::requesterFor,
                             onFocusKey = onFocusKey,
                             onItemClick = { card ->
-                                onNavigateToDetail(card.preview.id, card.preview.apiType, SportsAddon.BASE_URL)
+                                onNavigateToDetail(card.preview.id, card.preview.apiType, card.preview.sourceAddonBaseUrl ?: SportsAddon.BASE_URL)
                             }
                         )
                     }
@@ -369,7 +369,7 @@ fun SportsScreen(
                     onRetry = viewModel::retry,
                     onLoadMore = viewModel::loadMoreLiveTv,
                     onItemClick = { card ->
-                        onNavigateToDetail(card.preview.id, card.preview.apiType, SportsAddon.BASE_URL)
+                        onNavigateToDetail(card.preview.id, card.preview.apiType, card.preview.sourceAddonBaseUrl ?: SportsAddon.BASE_URL)
                     }
                 )
             } else {
@@ -399,7 +399,7 @@ fun SportsScreen(
                             requesterFor = ::requesterFor,
                             onFocusKey = onFocusKey,
                             onItemClick = { card ->
-                                onNavigateToDetail(card.preview.id, card.preview.apiType, SportsAddon.BASE_URL)
+                                onNavigateToDetail(card.preview.id, card.preview.apiType, card.preview.sourceAddonBaseUrl ?: SportsAddon.BASE_URL)
                             }
                         )
                     }

@@ -65,7 +65,7 @@ class ProvidersRowViewModel @Inject constructor(
 }
 
 /**
- * "Providers" row for the CinemaOS Home: one rounded logo tile per streaming service from the
+ * "Providers" row for the BNKHUB Home: one rounded logo tile per streaming service from the
  * Discover "Streaming on" list. Remembers the tile that opened a Provider page and puts focus back on
  * it when Home is shown again.
  */

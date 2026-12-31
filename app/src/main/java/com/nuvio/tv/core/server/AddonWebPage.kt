@@ -1140,7 +1140,7 @@ ${tabButtons}
 <body>
 <div class="page">
   <div class="header">
-    <img src="/logo.png" alt="CinemaOS" class="header-logo">
+    <img src="/logo.png" alt="BNKHUB" class="header-logo">
     <p>$pageSubtitle</p>
   </div>
 

@@ -9,7 +9,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  */
 class FourMoviesScraper(private val http: CinemaHttp) : CinemaScraper {
     override val id = "cinemaos-4movies"
-    override val name = "CinemaOS · 4Movies"
+    override val name = "BNKHUB · 4Movies"
     override val description = "4Movies HLS (one link per audio language)"
     override val budgetMs = 13_000L
 

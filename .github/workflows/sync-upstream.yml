@@ -36,13 +36,14 @@ jobs:
         with:
           ref: ${{ env.CUSTOM_BRANCH }}
           fetch-depth: 0
-          token: ${{ secrets.SYNC_PAT || secrets.GITHUB_TOKEN }}
+          token: ${{ github.token }}
           persist-credentials: true
 
-      - name: Configure Git identity
+      - name: Configure Git identity and BNKHUB merge protection
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config merge.ours.driver true
 
       - name: Fetch upstream and mirror branches
         id: fetch

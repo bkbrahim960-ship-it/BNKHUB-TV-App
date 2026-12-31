@@ -701,13 +701,13 @@ class PartyRepository @Inject constructor(
             maxMembers = info.maxMembers,
             connected = false,
             hostOnly = info.hostOnly,
-            inviteLink = if (serverConfiguration.isCustom) "cinemaos://party/${info.code}" else "https://nuvio.tv/party/${info.code}",
+            inviteLink = if (serverConfiguration.isCustom) "cinemaos://party/${info.code}" else "https://cinemaos.in/party/${info.code}",
         )
     }
 
     private companion object {
         const val TAG = "Party"
-        const val DEFAULT_NAME = "CinemaOS"
+        const val DEFAULT_NAME = "BNKHUB"
         val COLOR_PATTERN = Regex("^#[0-9A-Fa-f]{6}$")
         val HEARTBEAT_INTERVAL = 2.minutes
         val PERSIST_DELAY = 1.5.seconds

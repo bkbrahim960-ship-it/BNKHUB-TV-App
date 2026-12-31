@@ -16,6 +16,8 @@ object StreamAutoPlaySelector {
         preferredNames: Set<String> = emptySet()
     ): List<AddonStreams> {
         if (streams.isEmpty()) return streams
+        val (bnkhub, remaining) = streams.partition { isBnkHubSource(it.addonName) }
+        if (bnkhub.isNotEmpty()) return bnkhub + orderAddonStreams(remaining, installedOrder, preferredNames)
         if (preferredNames.isNotEmpty()) {
             val (preferred, rest) = streams.partition { it.addonName in preferredNames }
             return preferred + orderAddonStreams(rest, installedOrder)
@@ -42,7 +44,7 @@ object StreamAutoPlaySelector {
 
     private fun isPlayable(stream: Stream): Boolean {
         // External URL streams (e.g. error pages, web links) are not playable,
-        // except cinemaos:// (and legacy nuvio://) links, which open a page inside CinemaOS.
+        // except cinemaos:// (and legacy nuvio://) links, which open a page inside BNKHUB.
         if (stream.isExternal()) {
             val url = stream.externalUrl
             return url != null && (url.startsWith("cinemaos://", ignoreCase = true) || url.startsWith("nuvio://", ignoreCase = true))
@@ -136,6 +138,9 @@ object StreamAutoPlaySelector {
                 selectedPlugins.isEmpty() || stream.addonName in selectedPlugins
             }
         }
+        if (mode == StreamAutoPlayMode.FIRST_STREAM && !bingeGroupOnly) {
+            candidateStreams.firstOrNull { isBnkHubSource(it.addonName) && isPlayable(it) }?.let { return it }
+        }
         // Binge group matching takes priority over mode and source filters — even in MANUAL mode,
         // a persisted binge group should auto-play without showing the picker.
         // Search ALL streams, not just candidateStreams, since binge group reuse should
@@ -161,7 +166,7 @@ object StreamAutoPlaySelector {
             StreamAutoPlayMode.MANUAL -> null
             StreamAutoPlayMode.FIRST_STREAM -> {
                 // Best quality this device can actually play first (display max + decoder support,
-                // see DeviceVideoCapabilities), CinemaOS providers before other addons, then
+                // see DeviceVideoCapabilities), BNKHUB providers before other addons, then
                 // provider order Movy > HdHub > Wing > MovieBox within a quality.
                 val playableAll = candidateStreams.filter { isPlayable(it) }
                 // Size-aware: drop links whose estimated bitrate is too high to stream (REMUX,
@@ -179,7 +184,7 @@ object StreamAutoPlaySelector {
                 val playable = dropWrongMovieBoxDubs(deprioritiseHeavy(audioCandidates))
                 val preferredAudio = autoPlayPreferredAudioHint
                 if (isAnimeContent) {
-                    // Anime: only the CinemaOS anime scrapers may be auto-picked (never HDHub /
+                    // Anime: only the BNKHUB anime scrapers may be auto-picked (never HDHub /
                     // MovieBox / Movy / Wing), ranked Anikoto > AnimeWorld > KickAssAnime
                     // > AnimeSalt > MegaPlay, then quality. First one that arrives wins.
                     return playable.withIndex()
@@ -224,7 +229,9 @@ object StreamAutoPlaySelector {
                     .toList()
 
                 val excludeRegex = if (exclusionWords.isNotEmpty()) {
-                    Regex("\\b(${exclusionWords.joinToString("|")})\\b", RegexOption.IGNORE_CASE)
+                    runCatching {
+                        Regex("\\b(${exclusionWords.joinToString("|")})\\b", RegexOption.IGNORE_CASE)
+                    }.getOrNull()
                 } else null
 
                 // 1. Build list of ALL regex‑matching streams
@@ -331,7 +338,13 @@ private fun dropWrongMovieBoxDubs(streams: List<Stream>): List<Stream> {
 
 private fun autoPlayQualityRank(stream: Stream): Int = DeviceVideoCapabilities.playableHeight(stream)
 
+private fun isBnkHubSource(addonName: String): Boolean =
+    addonName.equals("BNKHUB", ignoreCase = true) ||
+        addonName.equals("BNKHUB Sources", ignoreCase = true) ||
+        addonName.equals("CinemaOS", ignoreCase = true)
+
 fun animeProviderRank(addonName: String): Int = when {
+    isBnkHubSource(addonName) -> 100
     addonName.contains("Anikoto", true) -> 5
     addonName.contains("AnimeWorld", true) -> 4
     addonName.contains("KickAss", true) -> 3
@@ -343,6 +356,7 @@ fun animeProviderRank(addonName: String): Int = when {
 
 /** Movie/TV provider priority: Movy > HdHub > Wing > MovieBox > 4Movies > LMScript > MoveNerds > Hindmoviez > 4KHDHub > VegaMovies > HDhub4u > Movies4u > MoviesDrive > VidRock > Punkflix > PurStream > NetMovie > 111477 > DesiFlix. */
 fun autoPlayProviderRank(addonName: String): Int = when {
+    isBnkHubSource(addonName) -> 100
     addonName.contains("Movy", true) -> 25
     addonName.contains("4KHDHub", true) -> 16
     addonName.contains("HDhub4u", true) -> 14

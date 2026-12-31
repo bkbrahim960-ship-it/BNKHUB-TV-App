@@ -9,7 +9,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  */
 class LmScriptScraper(private val http: CinemaHttp) : CinemaScraper {
     override val id = "cinemaos-lmscript"
-    override val name = "CinemaOS · LMScript"
+    override val name = "BNKHUB · LMScript"
     override val description = "LMScript HLS (movies, up to 1080p)"
     override val budgetMs = 13_000L
 

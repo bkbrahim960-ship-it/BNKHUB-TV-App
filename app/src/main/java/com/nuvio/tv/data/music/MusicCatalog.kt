@@ -10,7 +10,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-// YouTube Music's catalogue, read through the CinemaOS website's own music service
+// YouTube Music's catalogue, read through the BNKHUB website's own music service
 // (cinemaos.in/api/media/music). The website reads the catalogue; songs then play in
 // YouTube's official embedded player, never through our servers.
 

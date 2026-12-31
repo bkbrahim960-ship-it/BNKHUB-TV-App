@@ -27,7 +27,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Today
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.runtime.Composable
@@ -87,11 +86,12 @@ private const val RESTORE_ONLY_ATTEMPTS = 4
 private const val MAX_STRIP_POSTERS = 3
 
 /**
- * Release calendar: a Monday-first month grid of what airs for the user's library / watchlist and
- * Continue Watching titles, with a side panel for the focused day, or a List view of the month.
+ * The one release calendar. It opens on the list of what comes out next, day by day, for the titles the
+ * user follows or for everything coming soon ([UpcomingList]). The other view is a Monday-first month
+ * grid with a side panel for the focused day.
  *
- * Focus: entering focuses the selected day (today by default); arrows move across the grid; Up from
- * the first week reaches the header (prev / next month, Today, List view) and Up from the header
+ * Focus in the month grid: entering focuses the selected day (today by default); arrows move across the
+ * grid; Up from the first week reaches the header (prev / next month, Today, List view) and Up from the header
  * leaves to the top navigation bar; Right from the last column
  * or OK on a day moves into the day panel; Left or Back from the panel returns to the day (and, embedded,
  * Back from the page returns to the Discover chips). Back from a title's details restores focus to the
@@ -114,7 +114,7 @@ fun CalendarScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(openMyShows) {
-        if (openMyShows) viewModel.setMyShowsOnly(true)
+        if (openMyShows) viewModel.setFollowing(true)
     }
     val contentFocusRequester = if (embedded) (entryRequester ?: remember { FocusRequester() }) else LocalContentFocusRequester.current
     val sidebarExpanded = LocalSidebarExpanded.current
@@ -129,6 +129,8 @@ fun CalendarScreen(
     val listRequesters = remember { HashMap<String, FocusRequester>() }
     fun listRequester(key: String) = listRequesters.getOrPut(key) { FocusRequester() }
 
+    val upcomingListState = rememberLazyListState()
+
     // Survive the trip to details and back.
     var restorePanelIndex by rememberSaveable { mutableStateOf(-1) }
     var restoreListKey by rememberSaveable { mutableStateOf<String?>(null) }
@@ -140,7 +142,7 @@ fun CalendarScreen(
 
     fun FocusRequester.tryFocus(): Boolean = runCatching { requestFocus() }.getOrDefault(false)
 
-    LaunchedEffect(sidebarExpanded, state.listView, state.isLoading) {
+    LaunchedEffect(sidebarExpanded, state.listView, if (state.listView) state.isLoadingUpcoming else state.isLoading) {
         if (sidebarExpanded) return@LaunchedEffect
         // Embedded: only bring focus back after returning from details, never on first show.
         if (embedded && restorePanelIndex < 0 && restoreListKey == null) return@LaunchedEffect
@@ -199,17 +201,29 @@ fun CalendarScreen(
             .focusRestorer()
             .focusGroup()
     ) {
-        CalendarHeader(
+        if (state.listView) UpcomingHeader(
+            following = state.following,
+            isLoading = state.isLoadingUpcoming,
+            selectedRequester = viewToggleRequester,
+            upTarget = if (embedded) upRequester else null,
+            onFollowingChange = { following ->
+                restoreListKey = null
+                viewModel.setFollowing(following)
+            },
+            onShowMonth = {
+                restoreListKey = null
+                viewModel.toggleListView()
+            }
+        ) else CalendarHeader(
             month = state.month,
             isLoading = state.isLoading,
-            listView = state.listView,
             myShowsOnly = state.myShowsOnly,
             onToggleMyShows = { viewModel.setMyShowsOnly(!state.myShowsOnly) },
             prevRequester = prevRequester,
             nextRequester = nextRequester,
             todayRequester = todayRequester,
             viewToggleRequester = viewToggleRequester,
-            downTarget = if (state.listView || !state.tmdbAvailable) null else selectedDayRequester,
+            downTarget = if (state.tmdbAvailable) selectedDayRequester else null,
             upTarget = if (embedded) upRequester else null,
             onPrev = viewModel::previousMonth,
             onNext = viewModel::nextMonth,
@@ -225,13 +239,20 @@ fun CalendarScreen(
         if (!state.tmdbAvailable) {
             CalendarMessage(stringResource(R.string.cinemaos_calendar_unavailable))
         } else if (state.listView) {
-            CalendarListView(
-                state = state,
+            UpcomingList(
+                entries = state.upcoming,
+                reminderKeys = state.reminderKeys,
+                following = state.following,
+                isLoading = state.isLoadingUpcoming,
+                canShowMore = state.canShowMore,
+                listState = upcomingListState,
                 requesterFor = ::listRequester,
                 onOpen = { entry ->
                     restoreListKey = entry.key
                     onNavigateToDetail(entry.itemId, entry.itemType, entry.addonBaseUrl)
-                }
+                },
+                onToggleReminder = viewModel::toggleReminder,
+                onShowMore = viewModel::showMoreUpcoming
             )
         } else {
             Row(modifier = Modifier.fillMaxSize()) {
@@ -275,7 +296,6 @@ fun CalendarScreen(
 private fun CalendarHeader(
     month: YearMonth,
     isLoading: Boolean,
-    listView: Boolean,
     myShowsOnly: Boolean,
     onToggleMyShows: () -> Unit,
     prevRequester: FocusRequester,
@@ -360,12 +380,10 @@ private fun CalendarHeader(
         )
         Spacer(Modifier.width(10.dp))
         CinemaosPill(
-            text = stringResource(
-                if (listView) R.string.cinemaos_calendar_month_view else R.string.cinemaos_calendar_list_view
-            ),
-            selected = listView,
+            text = stringResource(R.string.cinemaos_calendar_list_view),
+            selected = false,
             onClick = onToggleView,
-            icon = if (listView) Icons.Default.GridView else Icons.AutoMirrored.Filled.ViewList,
+            icon = Icons.AutoMirrored.Filled.ViewList,
             modifier = Modifier.focusRequester(viewToggleRequester).then(headerNav)
         )
     }
@@ -614,12 +632,11 @@ private fun DayPanel(
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
-private fun EntryRow(
+internal fun EntryRow(
     entry: CalendarEntry,
     requester: FocusRequester,
     leftTarget: FocusRequester?,
-    onClick: () -> Unit,
-    dateLabel: String? = null
+    onClick: () -> Unit
 ) {
     val shape = RoundedCornerShape(12.dp)
     Surface(
@@ -649,14 +666,6 @@ private fun EntryRow(
             PosterThumb(url = entry.poster, width = 44.dp, height = 66.dp, corner = 8.dp)
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                if (dateLabel != null) {
-                    Text(
-                        text = dateLabel,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color.White.copy(alpha = 0.5f)
-                    )
-                }
                 Text(
                     text = entry.title,
                     fontSize = 15.sp,
@@ -699,56 +708,6 @@ private fun entrySubtitle(entry: CalendarEntry): String {
     } else {
         "S$season · E$first–E$last · " +
             pluralStringResource(R.plurals.cinemaos_calendar_episode_count, entry.episodeCount, entry.episodeCount)
-    }
-}
-
-@Composable
-private fun CalendarListView(
-    state: CalendarUiState,
-    requesterFor: (String) -> FocusRequester,
-    onOpen: (CalendarEntry) -> Unit
-) {
-    val locale = Locale.getDefault()
-    val today = LocalDate.now()
-    val days = remember(state.entriesByDate) { state.entriesByDate.keys.sorted() }
-    val formatter = remember(locale) { DateTimeFormatter.ofPattern("EEE d MMM", locale) }
-    if (days.isEmpty()) {
-        CalendarMessage(
-            stringResource(
-                when {
-                    state.isLoading -> R.string.cinemaos_calendar_loading
-                    else -> R.string.cinemaos_calendar_month_empty
-                }
-            )
-        )
-        return
-    }
-    val rows = remember(days, state.entriesByDate) { days.flatMap { d -> state.entriesByDate[d].orEmpty() } }
-    LazyColumn(
-        modifier = Modifier.fillMaxSize().padding(end = 120.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-        contentPadding = PaddingValues(bottom = 32.dp)
-    ) {
-        itemsIndexed(rows, key = { _, e -> "list_${e.key}" }) { index, entry ->
-            val newDay = index == 0 || rows[index - 1].date != entry.date
-            if (newDay) {
-                val label = entry.date.format(formatter)
-                    .replaceFirstChar { if (it.isLowerCase()) it.titlecase(locale) else it.toString() }
-                Text(
-                    text = if (entry.date == today) "$label · ${stringResource(R.string.cinemaos_calendar_today)}" else label,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = if (entry.date == today) Color.White else Color.White.copy(alpha = 0.7f),
-                    modifier = Modifier.padding(top = if (index == 0) 0.dp else 14.dp, bottom = 4.dp, start = 4.dp)
-                )
-            }
-            EntryRow(
-                entry = entry,
-                requester = requesterFor(entry.key),
-                leftTarget = null,
-                onClick = { onOpen(entry) }
-            )
-        }
     }
 }
 

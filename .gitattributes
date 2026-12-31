@@ -7,6 +7,7 @@ app/build.gradle.kts merge=ours
 
 # Workflows CI/CD
 .github/workflows/build-bnkhub-apk.yml merge=ours
+.github/workflows/build-apk.yml merge=ours
 .github/workflows/sync-upstream.yml merge=ours
 
 # Documentation

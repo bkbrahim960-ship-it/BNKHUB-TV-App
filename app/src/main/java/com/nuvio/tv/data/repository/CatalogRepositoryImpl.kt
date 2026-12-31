@@ -2,6 +2,7 @@ package com.nuvio.tv.data.repository
 
 import android.content.Context
 import android.util.Log
+import com.nuvio.tv.R
 import com.nuvio.tv.core.network.NetworkResult
 import com.nuvio.tv.core.network.safeApiCall
 import com.nuvio.tv.core.poster.withCustomPosterUrls
@@ -13,9 +14,15 @@ import com.nuvio.tv.data.local.LayoutPreferenceDataStore
 import com.nuvio.tv.data.remote.api.AddonApi
 import com.nuvio.tv.domain.model.CatalogRow
 import com.nuvio.tv.domain.model.ContentType
+import com.nuvio.tv.domain.model.MetaPreview
+import com.nuvio.tv.domain.model.SportsAddon
+import com.nuvio.tv.domain.model.SportsBridge
 import com.nuvio.tv.domain.repository.CatalogRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
@@ -59,6 +66,37 @@ class CatalogRepositoryImpl @Inject constructor(
                 return@flow
             }
             emit(NetworkResult.Success(row))
+            return@flow
+        }
+
+        if (isMergedSportsCatalog(addonBaseUrl, catalogId, extraArgs)) {
+            val result = sportsCatalog(addonBaseUrl, type, catalogId, skip, extraArgs)
+            if (result == null) {
+                emit(NetworkResult.Error(context.getString(R.string.sports_error_unavailable)))
+                return@flow
+            }
+            val (items, step) = result
+            emit(
+                NetworkResult.Success(
+                    CatalogRow(
+                        addonId = addonId,
+                        addonName = addonName,
+                        addonBaseUrl = addonBaseUrl,
+                        catalogId = catalogId,
+                        catalogName = catalogName,
+                        type = ContentType.fromString(type),
+                        rawType = type,
+                        items = items,
+                        isLoading = false,
+                        hasMore = supportsSkip && step > 0,
+                        currentPage = if (skipStep > 0) skip / skipStep else 0,
+                        supportsSkip = supportsSkip,
+                        skipStep = skipStep,
+                        nextSkip = if (supportsSkip) skip + step else skip,
+                        extraArgs = extraArgs
+                    )
+                )
+            )
             return@flow
         }
 
@@ -114,6 +152,69 @@ class CatalogRepositoryImpl @Inject constructor(
             }
             NetworkResult.Loading -> { /* Already emitted */ }
         }
+    }
+
+    /** The main sports add-on's rows that the bridge add-on also contributes to. */
+    private fun isMergedSportsCatalog(baseUrl: String, catalogId: String, extraArgs: Map<String, String>): Boolean =
+        SportsAddon.BRIDGE_BASE_URL != null && "genre" !in extraArgs &&
+            SportsAddon.isSportsAddonUrl(baseUrl) && !SportsAddon.isBridgeUrl(baseUrl) &&
+            SportsBridge.sourcesFor(catalogId).isNotEmpty()
+
+    /** Both add-ons' items and how far to advance `skip`; null only when nothing answered. */
+    private suspend fun sportsCatalog(
+        baseUrl: String,
+        type: String,
+        catalogId: String,
+        skip: Int,
+        extraArgs: Map<String, String>
+    ): Pair<List<MetaPreview>, Int>? = coroutineScope {
+        val bridgeBase = SportsAddon.BRIDGE_BASE_URL ?: return@coroutineScope null
+        val isChannels = catalogId == SportsAddon.CATALOG_NETWORKS
+        val search = extraArgs["search"]
+
+        val main = async { fetchPreviews(buildCatalogUrl(baseUrl, type, catalogId, skip, extraArgs), type, baseUrl) }
+        // Only channels are paged; events and highlights all belong to the first page.
+        val bridge = if (skip == 0 || isChannels) {
+            SportsBridge.sourcesFor(catalogId).map { source ->
+                async {
+                    val args = if (search == null) emptyMap() else mapOf("search" to search)
+                    val url = buildCatalogUrl(bridgeBase, SportsBridge.CATALOG_TYPE, source, 0, args)
+                    val maxAge = if (isChannels) SportsBridge.CHANNEL_CACHE_MS else SportsBridge.EVENT_CACHE_MS
+                    cachedPreviews(url, SportsBridge.CATALOG_TYPE, bridgeBase, maxAge)
+                }
+            }
+        } else {
+            emptyList()
+        }
+
+        val mainItems = main.await()
+        val bridgeResults = bridge.awaitAll()
+        if (mainItems == null && bridgeResults.all { it == null }) return@coroutineScope null
+
+        val all = SportsBridge.arrange(catalogId, bridgeResults.flatMap { it.orEmpty() })
+        val bridgeItems = if (isChannels) {
+            all.drop(skip).take(if (search == null) SportsBridge.CHANNEL_PAGE_SIZE else SportsBridge.CHANNEL_PAGE_SIZE * 2)
+        } else {
+            all
+        }
+        val items = SportsBridge.interleave(mainItems.orEmpty(), bridgeItems).distinctBy { it.id }
+        items to maxOf(mainItems?.size ?: 0, bridgeItems.size)
+    }
+
+    private suspend fun fetchPreviews(url: String, type: String, baseUrl: String): List<MetaPreview>? =
+        when (val result = safeApiCall(context) { api.getCatalog(url) }) {
+            is NetworkResult.Success -> result.data.metas.mapNotNull { it?.toDomainOrNull(type, baseUrl) }
+            else -> null
+        }
+
+    private val bridgeCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, List<MetaPreview>>>()
+
+    private suspend fun cachedPreviews(url: String, type: String, baseUrl: String, maxAgeMs: Long): List<MetaPreview>? {
+        val cached = bridgeCache[url]
+        if (cached != null && System.currentTimeMillis() - cached.first < maxAgeMs) return cached.second
+        val fresh = fetchPreviews(url, type, baseUrl) ?: return cached?.second
+        bridgeCache[url] = System.currentTimeMillis() to fresh
+        return fresh
     }
 
     private fun buildCatalogUrl(

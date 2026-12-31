@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 
 /**
- * Lets screens deep in the nav graph (Settings > CinemaOS Account) ask MainActivity to return to
+ * Lets screens deep in the nav graph (Settings > BNKHUB Account) ask MainActivity to return to
  * "Who's watching"; MainActivity owns the profile-gate state, so it handles the request.
  */
 object ProfileSwitchRequests {

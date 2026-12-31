@@ -88,6 +88,8 @@ internal fun PlayerRuntimeController.maybeRunAutomaticSubtitleSync(
     AutoSyncPreferences.ensureLoaded(context)
     if (!AutoSyncPreferences.isEnabled(context)) return
     if (selectedSubtitle.lang.isBlank()) return
+    // The user's own file is shown as it is; AutoSync only knows addresses it can download.
+    if (com.nuvio.tv.core.player.ImportedSubtitles.isImported(selectedSubtitle)) return
     if (!currentStreamUrl.startsWith("http://", ignoreCase = true) &&
         !currentStreamUrl.startsWith("https://", ignoreCase = true)
     ) {

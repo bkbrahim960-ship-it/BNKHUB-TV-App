@@ -6,10 +6,12 @@ import com.nuvio.tv.core.profile.ProfileManager
 import com.nuvio.tv.core.tmdb.TmdbService
 import com.nuvio.tv.data.local.LibraryPreferences
 import com.nuvio.tv.data.local.WatchProgressPreferences
+import com.nuvio.tv.data.local.WatchedItemsPreferences
 import com.nuvio.tv.domain.model.LibraryEntryInput
 import com.nuvio.tv.domain.model.PosterShape
 import com.nuvio.tv.domain.model.SavedLibraryItem
 import com.nuvio.tv.domain.model.WatchProgress
+import com.nuvio.tv.domain.model.WatchedItem
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,13 +35,14 @@ import okhttp3.Response
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.IOException
 import java.net.URLEncoder
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Syncs Continue Watching and Library with the CinemaOS website (Bearer Firebase ID token).
+ * Syncs Continue Watching and Library with the BNKHUB website (Bearer Firebase ID token).
  * Ported from the website client (Cinemaos-V3):
  *  - lib/services/continue-watching-service.ts  (watch history)
  *  - lib/services/watchlist-service.ts          (watchlist)
@@ -62,6 +65,7 @@ class CinemaOsSyncService @Inject constructor(
     private val httpClient: OkHttpClient,
     private val tmdbService: TmdbService,
     private val watchProgressPreferences: WatchProgressPreferences,
+    private val watchedItemsPreferences: WatchedItemsPreferences,
     private val libraryPreferences: LibraryPreferences,
     private val profileManager: ProfileManager
 ) {
@@ -82,6 +86,9 @@ class CinemaOsSyncService @Inject constructor(
     fun start() {
         scope.launch {
             account.session.map { it?.uid }.distinctUntilChanged().collect { uid ->
+                // Progress still waiting to be sent belongs to the account that was signed in.
+                pendingPush.clear()
+                lastPushAt.clear()
                 if (uid != null) pullAll()
             }
         }
@@ -159,17 +166,18 @@ class CinemaOsSyncService @Inject constructor(
 
     private suspend fun pullHistory(pid: Int) {
         val uid = account.session.value?.uid ?: return
-        val (arr, _) = getJsonArray("/api/watch-history") ?: return
+        val (rows, complete) = loadHistoryRows(uid, pid)
         val pendingIds = pendingDocIds("/api/watch-history", uid)
         migrateTmdbEntries(pid)
-        val local = watchProgressPreferences.observeAllProgress(pid).first()
+        // Every episode, not only the latest one per show: a missing entry reads as "new from the cloud".
+        val local = watchProgressPreferences.getAllRawEntries(pid).values
             .associateBy { progressKey(it.contentId, it.season, it.episode) }
-        val seenLocalKeys = HashSet<String>()
+        // Finished episodes also get a watched mark of their own, which no later sync takes away.
+        val ticks = mutableListOf<WatchedItem>()
         val newSynced = HashSet<String>()
         val allCloud = HashSet<String>()
         val owners = HashMap<String, String>()
-        for (i in 0 until arr.length()) {
-            val o = arr.optJSONObject(i) ?: continue
+        for (o in rows) {
             val idStr = o.opt("id")?.toString()?.takeIf { it.isNotBlank() && it != "null" } ?: continue
             val mediaType = o.optString("media_type", "movie")
             val isAnime = mediaType == "anime"
@@ -202,15 +210,15 @@ class CinemaOsSyncService @Inject constructor(
                 }
                 else -> resolveContentId(tmdbNum ?: continue, if (isSeries) "tv" else "movie", o.optString("name"))
             }
+            // Anime rows carry no season; the app files their episodes under season 1.
+            val localSeason = season ?: if (isAnime && episode != null) 1 else null
             if (isAnime && contentId.startsWith("kitsu:")) {
                 // Drop the stale pre-mapping entry stored under the raw AniList id.
-                local[progressKey("anime:$idStr", season, episode)]?.let {
+                local[progressKey("anime:$idStr", localSeason, episode)]?.let {
                     watchProgressPreferences.removeProgress(it.contentId, it.season, it.episode, pid)
                 }
             }
-            val key = progressKey(contentId, season, episode)
-            seenLocalKeys += key
-            val existing = local[key]
+            val existing = local[progressKey(contentId, localSeason, episode)]
             val fresh = existing == null || existing.lastWatched < watchedAt
             val needsArt = existing != null && (existing.logo.isNullOrBlank() || existing.backdrop.isNullOrBlank())
             if (!fresh && !needsArt) continue
@@ -218,37 +226,35 @@ class CinemaOsSyncService @Inject constructor(
             val cloudBackdrop = backdropUrl(o.optString("backdrop_path"))
             if (!fresh && existing != null) {
                 // Newer local entry wins; only top up missing artwork.
-                watchProgressPreferences.saveProgress(
-                    existing.copy(
-                        backdrop = existing.backdrop?.takeIf { it.isNotBlank() } ?: art?.backdrop ?: cloudBackdrop,
-                        poster = existing.poster?.takeIf { it.isNotBlank() } ?: art?.poster,
-                        logo = existing.logo?.takeIf { it.isNotBlank() } ?: art?.logo
-                    ),
-                    pid
+                val topped = existing.copy(
+                    backdrop = existing.backdrop?.takeIf { it.isNotBlank() } ?: art?.backdrop ?: cloudBackdrop,
+                    poster = existing.poster?.takeIf { it.isNotBlank() } ?: art?.poster,
+                    logo = existing.logo?.takeIf { it.isNotBlank() } ?: art?.logo
                 )
+                if (topped != existing) watchProgressPreferences.saveProgress(topped, pid)
                 continue
             }
             val videoId = if (season != null && episode != null) "$contentId:$season:$episode"
             else if (isAnime && episode != null) (if (contentId.startsWith("kitsu:")) "$contentId:$episode" else "$contentId:1:$episode") else contentId
-            watchProgressPreferences.saveProgress(
-                WatchProgress(
-                    contentId = contentId,
-                    contentType = if (isAnime && contentId.startsWith("kitsu:")) "anime" else if (isSeries) "series" else "movie",
-                    name = o.optString("name").ifBlank { art?.title.orEmpty() },
-                    poster = art?.poster,
-                    backdrop = art?.backdrop ?: cloudBackdrop,
-                    logo = art?.logo,
-                    videoId = videoId,
-                    season = season ?: if (isAnime && episode != null) 1 else null,
-                    episode = episode,
-                    episodeTitle = null,
-                    position = positionMs,
-                    duration = durationMs,
-                    lastWatched = maxOf(watchedAt, existing?.lastWatched ?: 0L),
-                    source = WatchProgress.SOURCE_LOCAL
-                ),
-                pid
+            existing?.takeIf { it.isCompleted() }?.let { ticks += it.asWatchedItem() }
+            val pulled = WatchProgress(
+                contentId = contentId,
+                contentType = if (isAnime && contentId.startsWith("kitsu:")) "anime" else if (isSeries) "series" else "movie",
+                name = o.optString("name").ifBlank { art?.title.orEmpty() },
+                poster = art?.poster,
+                backdrop = art?.backdrop ?: cloudBackdrop,
+                logo = art?.logo,
+                videoId = videoId,
+                season = localSeason,
+                episode = episode,
+                episodeTitle = null,
+                position = positionMs,
+                duration = durationMs,
+                lastWatched = maxOf(watchedAt, existing?.lastWatched ?: 0L),
+                source = WatchProgress.SOURCE_LOCAL
             )
+            if (pulled.isCompleted()) ticks += pulled.asWatchedItem()
+            watchProgressPreferences.saveProgress(pulled, pid)
             // Drop a stale duplicate stored under the TMDB id for the same content.
             if (tmdbNum != null && !contentId.startsWith("tmdb:")) {
                 val dupKey = progressKey("tmdb:$tmdbNum", season, episode)
@@ -256,19 +262,72 @@ class CinemaOsSyncService @Inject constructor(
             }
         }
         // Rows previously pulled that are gone from the cloud (and have no pending write) were
-        // deleted on another device. The server returns at most 100 rows, so only trust a full view.
+        // deleted on another device, so they leave Continue Watching here too. Only trust a full view.
         // A row now owned by another profile was not deleted, so it is kept locally.
-        if (arr.length() < HISTORY_PAGE_LIMIT) {
-            val previous = syncedSet(K_SYNCED_HISTORY, pid)
+        val previous = syncedSet(K_SYNCED_HISTORY, pid)
+        if (complete) {
             for (docId in previous - allCloud - pendingIds) {
                 val k = historyKeyFromDocId(uid, docId) ?: continue
                 val (contentKey, season, episode) = k
                 val contentId = resolveDocContentId(contentKey) ?: continue
-                watchProgressPreferences.removeProgress(contentId, season, episode, pid)
+                // Without an episode the call below would clear the whole show.
+                val isShow = !contentKey.startsWith("movie_")
+                if (isShow && episode == null) continue
+                val localSeason = season ?: if (isShow) 1 else null
+                // Leaving Continue Watching is not the same as "not watched": keep the tick.
+                local[progressKey(contentId, localSeason, episode)]
+                    ?.takeIf { it.isCompleted() }?.let { ticks += it.asWatchedItem() }
+                watchProgressPreferences.removeProgress(contentId, localSeason, episode, pid)
             }
+            prefs.edit().putLong(syncedKey(K_FULL_HISTORY_AT, pid), System.currentTimeMillis()).apply()
         }
-        prefs.edit().putStringSet(syncedKey(K_SYNCED_HISTORY, pid), newSynced).apply()
-        saveOwners(K_HISTORY_OWNERS, owners)
+        // Adds marks this device does not have yet and leaves the ones it has alone.
+        if (ticks.isNotEmpty()) watchedItemsPreferences.mergeRemoteItems(ticks, pid)
+        prefs.edit().putStringSet(
+            syncedKey(K_SYNCED_HISTORY, pid),
+            if (complete) newSynced else previous + newSynced
+        ).apply()
+        saveOwners(K_HISTORY_OWNERS, if (complete) owners else loadOwners(K_HISTORY_OWNERS) + owners)
+    }
+
+    /**
+     * History rows, newest first, and whether that is all of them. The first page holds everything
+     * that changed lately; the older pages are read once a day, and only when the server offers them.
+     */
+    private suspend fun loadHistoryRows(uid: String, pid: Int): Pair<List<JSONObject>, Boolean> {
+        val (first, firstNext) = getJsonArray("/api/watch-history") ?: throw IOException("history not loaded")
+        val rows = ArrayList<JSONObject>()
+        fun add(page: JSONArray) { for (i in 0 until page.length()) page.optJSONObject(i)?.let { rows += it } }
+        add(first)
+        var next = firstNext ?: return rows to (first.length() < HISTORY_PAGE_LIMIT)
+        // Another account's last full read says nothing about this one.
+        val lastFull = if (syncedSet(K_SYNCED_HISTORY, pid).any { it.startsWith("${uid}_") }) {
+            prefs.getLong(syncedKey(K_FULL_HISTORY_AT, pid), 0L)
+        } else 0L
+        if (System.currentTimeMillis() - lastFull < FULL_HISTORY_INTERVAL_MS) return rows to false
+        repeat(HISTORY_MAX_PAGES) {
+            // A page that fails to load makes the view incomplete, never "the rest was deleted".
+            val (page, following) = getJsonArray("/api/watch-history?offset=$next") ?: return rows to false
+            add(page)
+            if (following == null) return rows to true
+            if (following <= next) return rows to false
+            next = following
+        }
+        return rows to false
+    }
+
+    private fun WatchProgress.asWatchedItem() = WatchedItem(
+        contentId = contentId,
+        contentType = contentType,
+        title = name,
+        season = season,
+        episode = episode,
+        watchedAt = lastWatched
+    )
+
+    private fun loadOwners(key: String): Map<String, String> {
+        val o = runCatching { JSONObject(prefs.getString(key, "{}") ?: "{}") }.getOrNull() ?: return emptyMap()
+        return o.keys().asSequence().associateWith { o.optString(it) }
     }
 
     /** Splits "<uid>_<type>_<id>[_s<n>][_e<n>]" into ("<type>_<id>", season, episode). */
@@ -300,7 +359,7 @@ class CinemaOsSyncService @Inject constructor(
         var offset = 0
         var guard = 0
         while (guard++ < 40) {
-            val (arr, next) = getJsonArray("/api/watchlist?offset=$offset") ?: return
+            val (arr, next) = getJsonArray("/api/watchlist?offset=$offset") ?: throw IOException("watchlist not loaded")
             for (i in 0 until arr.length()) arr.optJSONObject(i)?.let { rows += it }
             if (next == null || next <= offset) break
             offset = next
@@ -747,7 +806,7 @@ class CinemaOsSyncService @Inject constructor(
 
     /** Moves entries stored under "tmdb:<id>" to the IMDb id when a mapping exists, merging by newest. */
     private suspend fun migrateTmdbEntries(pid: Int) {
-        val all = watchProgressPreferences.observeAllProgress(pid).first()
+        val all = watchProgressPreferences.getAllRawEntries(pid).values.toList()
         val byKey = all.associateBy { progressKey(it.contentId, it.season, it.episode) }
         for (e in all) {
             if (!e.contentId.startsWith("tmdb:")) continue
@@ -756,6 +815,9 @@ class CinemaOsSyncService @Inject constructor(
             val imdb = resolveContentId(n, if (isSeries) "tv" else "movie", e.name)
             if (imdb.startsWith("tmdb:")) continue
             val target = byKey[progressKey(imdb, e.season, e.episode)]
+            if (e.isCompleted()) {
+                watchedItemsPreferences.mergeRemoteItems(listOf(e.copy(contentId = imdb).asWatchedItem()), pid)
+            }
             watchProgressPreferences.removeProgress(e.contentId, e.season, e.episode, pid)
             if (target != null && target.lastWatched >= e.lastWatched) continue
             val videoId = if (e.season != null && e.episode != null) "$imdb:${e.season}:${e.episode}" else imdb
@@ -810,6 +872,9 @@ class CinemaOsSyncService @Inject constructor(
         const val PERIODIC_SYNC_MS = 10 * 60_000L
         const val RESUME_SYNC_MAX_AGE_MS = 60_000L
         const val HISTORY_PAGE_LIMIT = 100
+        const val HISTORY_MAX_PAGES = 50
+        const val FULL_HISTORY_INTERVAL_MS = 24 * 60 * 60_000L
+        const val K_FULL_HISTORY_AT = "full_history_at"
         const val K_LAST_SYNC = "last_sync_at"
         const val K_QUEUE = "pending_writes"
         const val K_SYNCED_HISTORY = "synced_history_docs"
@@ -820,7 +885,7 @@ class CinemaOsSyncService @Inject constructor(
 }
 
 /**
- * Client-side profile marker for rows on the CinemaOS account (shared with the phone app).
+ * Client-side profile marker for rows on the BNKHUB account (shared with the phone app).
  *
  * The site API strips unknown JSON keys and stores only fixed columns, so the marker lives in
  * the stored `description`: line 1 is `{"profile_id":"<id>","profile_name":"<name>"}`, then

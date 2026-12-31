@@ -9,6 +9,7 @@ import com.nuvio.tv.data.mediaserver.ServersUiState
 import com.nuvio.tv.domain.model.Addon
 import com.nuvio.tv.domain.model.AddonResource
 import com.nuvio.tv.domain.model.ScraperInfo
+import com.nuvio.tv.domain.model.PluginRepository
 import com.nuvio.tv.domain.repository.AddonRepository
 import com.nuvio.tv.domain.repository.MetaRepository
 import io.mockk.coVerify
@@ -53,6 +54,10 @@ class PlaybackAvailabilityViewModelTest {
             every { addonRepository.getInstalledAddons() } returns addons
             every { addonRepository.getPlaybackAddons() } returns addons
             every { pluginDataStore.scrapers } returns scrapers
+            // Only scrapers of an installed repository count.
+            every { pluginDataStore.repositories } returns MutableStateFlow(
+                listOf(PluginRepository(id = "repo", name = "Repo", url = "https://example.com/manifest.json"))
+            )
             every { pluginDataStore.pluginsEnabled } returns pluginsEnabled
             every { metaRepository.getCachedMeta(any(), any()) } returns null
             val serverRepository = mockk<ServerRepository> {

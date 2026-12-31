@@ -33,7 +33,7 @@ internal fun visibleSettingsCategories(
     isWatchPartyAvailable: Boolean = false
 ): List<SettingsCategory> = SettingsCategory.entries.filter { category ->
     when (category) {
-        // CinemaOS: no account/profiles/watch party/about (Nuvio-only) in settings.
+        // BNKHUB: no account/profiles/watch party/about (Nuvio-only) in settings.
         SettingsCategory.ACCOUNT,
         SettingsCategory.PROFILES,
         SettingsCategory.WATCH_PARTY,

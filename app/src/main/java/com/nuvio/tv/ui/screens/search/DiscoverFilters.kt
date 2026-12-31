@@ -335,7 +335,7 @@ internal fun discoverMoreFilterKeys(catalog: DiscoverCatalog?): List<DiscoverFil
 
 data class DiscoverTmdbPage(val items: List<MetaPreview>, val hasMore: Boolean)
 
-/** TMDB-backed Discover source: the only one that supports the full CinemaOS filter set. */
+/** TMDB-backed Discover source: the only one that supports the full BNKHUB filter set. */
 @Singleton
 class DiscoverTmdbSource @Inject constructor(
     private val tmdbApi: TmdbApi,

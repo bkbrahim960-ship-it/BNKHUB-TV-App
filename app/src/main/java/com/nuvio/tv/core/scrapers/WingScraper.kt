@@ -8,7 +8,7 @@ import com.nuvio.tv.domain.model.LocalScraperResult
  */
 class WingScraper(private val http: CinemaHttp) : CinemaScraper {
     override val id = "cinemaos-wing"
-    override val name = "CinemaOS · Wing"
+    override val name = "BNKHUB · Wing"
     override val description = "Wing direct download links (MKV/MP4, up to 4K)"
     override val budgetMs = 22_000L
 

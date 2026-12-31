@@ -37,13 +37,19 @@ internal class PlaybackAvailabilityViewModel @Inject constructor(
     pluginManager: PluginManager
 ) : ViewModel() {
     init {
-        // Seed/re-add the built-in CinemaOS scraper repository on every launch.
+        // Seed/re-add the built-in BNKHUB scraper repository on every launch.
         viewModelScope.launch { pluginManager.ensureDefaultRepositories() }
     }
 
     private val enabledScrapers = if (AppFeaturePolicy.pluginsEnabled) {
-        combine(pluginDataStore.scrapers, pluginDataStore.pluginsEnabled) { scrapers, enabled ->
-            if (enabled) scrapers.filter { it.enabled } else emptyList()
+        combine(
+            pluginDataStore.scrapers,
+            pluginDataStore.repositories,
+            pluginDataStore.pluginsEnabled
+        ) { scrapers, repos, enabled ->
+            if (!enabled) return@combine emptyList()
+            val repoIds = repos.mapTo(HashSet(repos.size)) { it.id }
+            scrapers.filter { it.enabled && it.repositoryId in repoIds }
         }
     } else {
         flowOf(emptyList())

@@ -29,7 +29,7 @@ private val Context.profileLockStateDataStore: DataStore<Preferences> by prefere
 /**
  * Profile PINs, stored on this device only.
  *
- * CinemaOS accounts have no profile/PIN backend (the upstream server RPCs need an account this
+ * BNKHUB accounts have no profile/PIN backend (the upstream server RPCs need an account this
  * app never signs into), so the PIN is kept here as a salted PBKDF2 hash per profile. A profile is
  * locked exactly when it has a stored hash, so the lock flag can never point at a PIN that does
  * not exist on this device.

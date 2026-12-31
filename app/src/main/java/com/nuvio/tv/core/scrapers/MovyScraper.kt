@@ -17,7 +17,7 @@ import java.net.URLEncoder
  */
 class MovyScraper(private val http: CinemaHttp) : CinemaScraper {
     override val id = "cinemaos-movy"
-    override val name = "CinemaOS · Movy"
+    override val name = "BNKHUB · Movy"
     override val description = "Movy (movy.sx) HLS / MP4 streams"
     override val budgetMs = 17_000L
 

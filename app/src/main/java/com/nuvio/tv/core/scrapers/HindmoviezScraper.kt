@@ -10,7 +10,7 @@ import java.net.URLEncoder
  */
 class HindmoviezScraper(private val http: CinemaHttp) : CinemaScraper {
     override val id = "cinemaos-hindmoviez"
-    override val name = "CinemaOS · Hindmoviez"
+    override val name = "BNKHUB · Hindmoviez"
     override val description = "Hindmoviez Hindi + English dual audio MKV (Google direct)"
     override val budgetMs = 26_000L
 
@@ -25,7 +25,7 @@ class HindmoviezScraper(private val http: CinemaHttp) : CinemaScraper {
         if (!Regex("^\\d+$").matches(req.tmdbId)) return emptyList()
         val brief = http.tmdbBrief(if (req.isMovie) "movie" else "tv", req.tmdbId)
         if (brief.title.isBlank()) return emptyList()
-        val base = domains.candidates("hindmoviez_site", "https://v5.hindmovie.im").firstOrNull() ?: return emptyList()
+        val base = domains.candidates("hindmoviez", "https://hindmovie.vin").firstOrNull() ?: return emptyList()
         val headers = mapOf("User-Agent" to CinemaHttp.SAFARI_UA, "Accept" to "text/html,*/*;q=0.8")
 
         val searchHtml = http.fetch("$base/?s=${URLEncoder.encode(brief.title, "UTF-8")}", headers, timeoutMs = 7_000, maxBytes = 2 * 1024 * 1024)

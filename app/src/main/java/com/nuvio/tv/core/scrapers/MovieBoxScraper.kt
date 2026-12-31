@@ -24,7 +24,7 @@ import javax.crypto.spec.SecretKeySpec
  */
 class MovieBoxScraper(private val http: CinemaHttp) : CinemaScraper {
     override val id = "cinemaos-moviebox"
-    override val name = "CinemaOS · MovieBox"
+    override val name = "BNKHUB · MovieBox"
     override val description = "MovieBox streams (MP4 / DASH, multi-language)"
     override val budgetMs = 26_000L
 

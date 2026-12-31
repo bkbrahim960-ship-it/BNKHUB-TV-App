@@ -29,6 +29,7 @@ class CastDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
+    /** 0 when the cast entry came without a TMDB id; the person is then looked up by name. */
     val personId: Int = savedStateHandle.get<String>("personId")?.toIntOrNull() ?: 0
     val personName: String = (savedStateHandle.get<String>("personName") ?: "").let { raw ->
         runCatching { java.net.URLDecoder.decode(raw, "UTF-8") }.getOrDefault(raw)
@@ -70,11 +71,15 @@ class CastDetailViewModel @Inject constructor(
     private fun loadPersonDetail() {
         viewModelScope.launch {
             try {
-                val detail = tmdbMetadataService.fetchPersonDetail(
-                    personId = personId,
-                    preferCrewCredits = preferCrew,
-                    language = tmdbSettingsDataStore.settings.first().language
-                )
+                val resolvedId = personId.takeIf { it > 0 }
+                    ?: tmdbMetadataService.findPersonId(personName, isCrew = preferCrew)
+                val detail = resolvedId?.let { id ->
+                    tmdbMetadataService.fetchPersonDetail(
+                        personId = id,
+                        preferCrewCredits = preferCrew,
+                        language = tmdbSettingsDataStore.settings.first().language
+                    )
+                }
                 if (detail != null) {
                     val pattern = layoutPreferenceDataStore.customPosterUrlPattern.first()
                     val enabledScreens = layoutPreferenceDataStore.customPosterEnabledScreens.first()

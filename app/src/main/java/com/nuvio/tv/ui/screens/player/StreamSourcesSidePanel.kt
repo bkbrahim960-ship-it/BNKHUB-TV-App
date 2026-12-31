@@ -6,6 +6,12 @@
 package com.nuvio.tv.ui.screens.player
 
 import androidx.compose.animation.core.RepeatMode
+import androidx.tv.material3.Icon
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.border
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -76,12 +82,17 @@ import kotlinx.coroutines.launch as coroutineLaunch
 private val PanelRowShape = RoundedCornerShape(14.dp)
 private val PillShape = RoundedCornerShape(999.dp)
 private val UhdGold = Color(0xFFE8C062)
+private val PanelShape = RoundedCornerShape(24.dp)
+private val PanelColor = Color(0xEB0D0E13)
+private val GroupColors = listOf(
+    Color(0xFFFF5A5F), Color(0xFF4DA3FF), Color(0xFFB98CFF), Color(0xFF3DD6C6), Color(0xFFFFB347)
+)
 
 /** Rows built from a specific [source] list, so the UI can tell when they are still catching up. */
 private class SourceRowsSnapshot(val source: List<Stream>, val rows: List<SourceRowModel>)
 
 /**
- * CinemaOS in-player sources panel, modelled on the phone app's ServerBrowser
+ * BNKHUB in-player sources panel, modelled on the phone app's ServerBrowser
  * (components/player/VideoPlayer.tsx:2420-2537) as two TV columns: providers on the left, the
  * focused provider's servers on the right. Hosted in the same PlayerOverlayScaffold as the
  * Audio/Subtitle menus. Uses cached source results; the refresh chip re-fetches on demand.
@@ -132,10 +143,12 @@ private fun StreamSourcesPanelContent(
     modifier: Modifier = Modifier
 ) {
     var filter by remember { mutableStateOf(SourceFormatFilter.ALL) }
+    var quality by remember { mutableStateOf<Int?>(null) }
     var selectedProvider by remember { mutableStateOf<String?>(null) }
-    var languageFilter by remember { mutableStateOf<String?>(null) }
-    val languageRequesters = remember { mutableMapOf<String, FocusRequester>() }
+    var languageView by remember { mutableStateOf(true) }
+    val viewRequesters = remember { List(2) { FocusRequester() } }
     val chipRequesters = remember { List(SourceFormatFilter.values().size) { FocusRequester() } }
+    val qualityRequesters = remember { mutableMapOf<Int?, FocusRequester>() }
     val providerRequesters = remember { mutableMapOf<String, FocusRequester>() }
     val rightRequester = remember { FocusRequester() }
     val lastServerIndex = remember { mutableStateMapOf<String, Int>() }
@@ -177,23 +190,45 @@ private fun StreamSourcesPanelContent(
         built.rows.flatMap { it.languages }.groupingBy { it }.eachCount().entries
             .sortedByDescending { it.value }.map { it.key }
     }
-    LaunchedEffect(presentLanguages) {
-        if (languageFilter != null && languageFilter !in presentLanguages) languageFilter = null
+    // "All" plus one chip per quality found. Hidden while there is nothing to choose between.
+    val qualities = remember(built) {
+        presentQualityBuckets(built.rows).takeIf { it.size > 1 }?.let { listOf(null) + it }.orEmpty()
     }
-    val groups = remember(built, filter, currentProvider, languageFilter) {
-        groupSourceRows(built.rows, filter, currentProvider, languageFilter)
+    val activeQuality = quality.takeIf { it in qualities }
+    val providerGroups = remember(built, filter, currentProvider, activeQuality) {
+        groupSourceRows(built.rows, filter, currentProvider, quality = activeQuality)
     }
-    val serverCount = remember(groups) { groups.sumOf { it.rows.size } }
+    // Sources that name no language at all leave nothing to group by.
+    val showLanguages = languageView && presentLanguages.isNotEmpty()
+    val groups = remember(providerGroups, showLanguages, presentLanguages) {
+        if (showLanguages) groupByLanguage(providerGroups, presentLanguages) else providerGroups
+    }
+    val serverCount = remember(providerGroups) { providerGroups.sumOf { it.rows.size } }
+    val currentGroup = if (showLanguages) {
+        built.rows.firstOrNull { it.contentKey == currentKey }?.languages?.firstOrNull() ?: ALL_LANGUAGES
+    } else {
+        currentProvider
+    }
 
     // The right column follows the focused provider; default to the one that is playing.
     val activeGroup = groups.firstOrNull { it.name == selectedProvider }
-        ?: groups.firstOrNull { it.name == currentProvider }
+        ?: groups.firstOrNull { it.name == currentGroup }
         ?: groups.firstOrNull()
     val activeProvider = activeGroup?.name
     val activeServers = activeGroup?.rows.orEmpty()
     val rightTargetIdx = lastServerIndex[activeProvider]?.takeIf { it in activeServers.indices }
         ?: activeServers.indexOfFirst { it.contentKey == currentKey }.takeIf { it >= 0 }
         ?: 0
+    val selectedQualityRequester = if (qualities.isEmpty()) {
+        null
+    } else {
+        qualityRequesters.getOrPut(activeQuality) { FocusRequester() }
+    }
+    val firstGroupTarget: () -> FocusRequester = {
+        providerRequesters[activeProvider]
+            ?.takeIf { providerListState.layoutInfo.visibleItemsInfo.any { it.key == activeProvider } }
+            ?: FocusRequester.Default
+    }
     val focusServers: () -> Unit = {
         if (activeServers.isNotEmpty()) {
             panelScope.coroutineLaunch {
@@ -218,7 +253,7 @@ private fun StreamSourcesPanelContent(
     val hasGroups = groups.isNotEmpty()
     LaunchedEffect(visible, hasGroups) {
         if (!visible || focusDone || !hasGroups) return@LaunchedEffect
-        val target = groups.indexOfFirst { it.name == currentProvider }.coerceAtLeast(0)
+        val target = groups.indexOfFirst { it.name == currentGroup }.coerceAtLeast(0)
         val targetName = groups[target].name
         if (providerListState.layoutInfo.visibleItemsInfo.none { it.key == targetName }) {
             providerListState.scrollToItem(target)
@@ -254,9 +289,11 @@ private fun StreamSourcesPanelContent(
     ) {
         Column(
             modifier = Modifier
-                .width(900.dp)
-                .align(Alignment.TopStart)
-                .fillMaxHeight(),
+                .fillMaxSize()
+                .clip(PanelShape)
+                .background(PanelColor)
+                .border(1.dp, Color.White.copy(alpha = 0.08f), PanelShape)
+                .padding(horizontal = 28.dp, vertical = 22.dp),
             verticalArrangement = Arrangement.Top
         ) {
             // Header: title + live summary.
@@ -272,7 +309,7 @@ private fun StreamSourcesPanelContent(
                     modifier = Modifier.weight(1f)
                 )
                 SourceSummaryPill(
-                    providers = groups.size,
+                    providers = providerGroups.size,
                     servers = serverCount,
                     searching = searching
                 )
@@ -305,16 +342,26 @@ private fun StreamSourcesPanelContent(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(bottom = NuvioTheme.spacing.md)
             ) {
+                if (presentLanguages.isNotEmpty()) {
+                    listOf("Languages", "Providers").forEachIndexed { i, label ->
+                        SourceFilterChip(
+                            label = label,
+                            selected = languageView == (i == 0),
+                            focusRequester = viewRequesters[i],
+                            downTarget = { selectedQualityRequester ?: firstGroupTarget() },
+                            // Switching views takes a press, so moving past these chips does nothing.
+                            selectOnFocus = false,
+                            onSelect = { languageView = i == 0 }
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                }
                 SourceFormatFilter.values().forEachIndexed { i, f ->
                     SourceFilterChip(
                         label = f.label,
                         selected = filter == f,
                         focusRequester = chipRequesters[i],
-                        downTarget = {
-                            providerRequesters[activeProvider]
-                                ?.takeIf { providerListState.layoutInfo.visibleItemsInfo.any { it.key == activeProvider } }
-                                ?: FocusRequester.Default
-                        },
+                        downTarget = { selectedQualityRequester ?: firstGroupTarget() },
                         onSelect = { filter = f }
                     )
                 }
@@ -324,25 +371,27 @@ private fun StreamSourcesPanelContent(
                 )
             }
 
-            // Language filter chips (All + the languages present in the results).
-            if (presentLanguages.size > 1) {
+            // Quality chips, under the view and format chips.
+            if (qualities.isNotEmpty()) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.padding(bottom = NuvioTheme.spacing.md)
                 ) {
-                    (listOf<String?>(null) + presentLanguages).forEach { lang ->
+                    Text(
+                        text = stringResource(R.string.sources_quality),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = Color.White.copy(alpha = 0.7f)
+                    )
+                    qualities.forEach { bucket ->
                         SourceFilterChip(
-                            label = if (lang == null) "All languages"
-                                else com.nuvio.tv.core.player.StreamLanguage.flag(lang) + " " + lang,
-                            selected = languageFilter == lang,
-                            focusRequester = languageRequesters.getOrPut(lang ?: "") { FocusRequester() },
-                            downTarget = {
-                                providerRequesters[activeProvider]
-                                    ?.takeIf { providerListState.layoutInfo.visibleItemsInfo.any { it.key == activeProvider } }
-                                    ?: FocusRequester.Default
-                            },
-                            onSelect = { languageFilter = lang }
+                            label = bucket?.let(::qualityBucketShortLabel) ?: SourceFormatFilter.ALL.label,
+                            selected = activeQuality == bucket,
+                            focusRequester = qualityRequesters.getOrPut(bucket) { FocusRequester() },
+                            downTarget = firstGroupTarget,
+                            // Chips select on focus, so going up must land on the format already chosen.
+                            upTarget = chipRequesters[filter.ordinal],
+                            onSelect = { quality = bucket }
                         )
                     }
                 }
@@ -360,8 +409,8 @@ private fun StreamSourcesPanelContent(
                 verticalAlignment = Alignment.Top
             ) {
                 // Left column: providers.
-                Column(modifier = Modifier.width(330.dp).fillMaxHeight()) {
-                    SourceColumnHeading(text = "Providers")
+                Column(modifier = Modifier.width(264.dp).fillMaxHeight()) {
+                    SourceColumnHeading(text = if (showLanguages) "Languages" else "Providers")
                     LazyColumn(
                         state = providerListState,
                         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -377,11 +426,12 @@ private fun StreamSourcesPanelContent(
                             }
                             SourceProviderCard(
                                 provider = group,
-                                playing = group.name == currentProvider,
+                                playing = group.name == currentGroup,
+                                language = showLanguages,
                                 shown = group.name == activeProvider,
                                 focusRequester = req,
                                 // Up: previous provider (default search); only the first goes to the chips.
-                                upRequester = if (provIdx == 0) chipRequesters[filter.ordinal] else null,
+                                upRequester = if (provIdx == 0) selectedQualityRequester ?: chipRequesters[filter.ordinal] else null,
                                 onFocused = { selectedProvider = group.name },
                                 onOpenServers = focusServers
                             )
@@ -425,10 +475,13 @@ private fun StreamSourcesPanelContent(
                             SourceServerRow(
                                 row = row,
                                 active = row.contentKey == currentKey,
+                                shownLanguage = activeProvider.takeIf { showLanguages },
+                                showProvider = showLanguages,
+                                topQuality = i == 0 && row.quality >= 1080,
                                 focusRequester = if (i == rightTargetIdx) rightRequester else null,
                                 leftRequester = providerRequesters[activeProvider],
                                 // Up: previous server (default search); only the first goes to the chips.
-                                upRequester = if (i == 0) chipRequesters[filter.ordinal] else null,
+                                upRequester = if (i == 0) selectedQualityRequester ?: chipRequesters[filter.ordinal] else null,
                                 onFocused = { activeProvider?.let { p -> lastServerIndex[p] = i } },
                                 onClick = { onStreamSelected(row.stream) }
                             )
@@ -485,6 +538,8 @@ private fun SourceFilterChip(
     selected: Boolean,
     focusRequester: FocusRequester,
     downTarget: () -> FocusRequester,
+    upTarget: FocusRequester? = null,
+    selectOnFocus: Boolean = true,
     onSelect: () -> Unit
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -497,11 +552,14 @@ private fun SourceFilterChip(
         onClick = onSelect,
         modifier = Modifier
             .focusRequester(focusRequester)
-            .focusProperties { down = downTarget() }
+            .focusProperties {
+                down = downTarget()
+                if (upTarget != null) up = upTarget
+            }
             .onFocusChanged {
                 focused = it.isFocused
                 // Moving across the chips applies the filter right away.
-                if (it.isFocused) onSelect()
+                if (it.isFocused && selectOnFocus) onSelect()
             },
         colors = CardDefaults.colors(
             containerColor = if (selected) NuvioTheme.colors.Secondary else Color.White.copy(alpha = 0.1f),
@@ -525,6 +583,7 @@ private fun SourceFilterChip(
 @Composable
 private fun SourceProviderCard(
     provider: SourceProviderModel,
+    language: Boolean,
     playing: Boolean,
     shown: Boolean,
     focusRequester: FocusRequester,
@@ -579,6 +638,7 @@ private fun SourceProviderCard(
                     .clip(PillShape)
                     .background(accent)
             )
+            GroupIcon(name = provider.name, language = language)
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = provider.name,
@@ -599,10 +659,30 @@ private fun SourceProviderCard(
                     )
                 }
             }
-            if (provider.bestQuality > 0) {
-                QualityBadge(label = sourceQualityLabel(provider.bestQuality), quality = provider.bestQuality, onLight = focused)
-            }
         }
+    }
+}
+
+/** A flag for a language, or the provider's initial on its own colour. */
+@Composable
+private fun GroupIcon(name: String, language: Boolean) {
+    Box(
+        modifier = Modifier
+            .size(30.dp)
+            .clip(PillShape)
+            .background(
+                if (language) Color.White.copy(alpha = 0.14f)
+                else GroupColors[Math.floorMod(name.hashCode(), GroupColors.size)]
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = if (language) com.nuvio.tv.core.player.StreamLanguage.flag(name) else name.take(1).uppercase(),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = Color.Black,
+            maxLines = 1
+        )
     }
 }
 
@@ -610,6 +690,9 @@ private fun SourceProviderCard(
 private fun SourceServerRow(
     row: SourceRowModel,
     active: Boolean,
+    shownLanguage: String?,
+    showProvider: Boolean,
+    topQuality: Boolean,
     focusRequester: FocusRequester?,
     leftRequester: FocusRequester?,
     upRequester: FocusRequester?,
@@ -664,26 +747,63 @@ private fun SourceServerRow(
             )
             QualityTile(label = row.qualityLabel, format = row.format, quality = row.quality, onLight = focused)
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text(
-                    text = row.title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = if (focused || active) FontWeight.SemiBold else FontWeight.Normal,
-                    color = fg,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                SourceSpecChips(specs = row.specs, selected = focused, maxChips = 7)
-                if (row.detail != null) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = row.detail,
+                        text = row.title,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = fg,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    if (active || topQuality) {
+                        Text(
+                            text = if (active) "NOW PLAYING" else "TOP QUALITY",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = if (focused) Color.Black.copy(alpha = 0.7f) else NuvioTheme.colors.Secondary,
+                            maxLines = 1
+                        )
+                    }
+                }
+                val others = row.languages.filter { it != shownLanguage }
+                val about = listOfNotNull(
+                    row.provider.takeIf { showProvider },
+                    others.takeIf { it.isNotEmpty() }?.joinToString(", ")
+                        ?.let { if (shownLanguage in row.languages) "also $it" else it },
+                    row.plugin
+                ).joinToString(" · ")
+                if (about.isNotEmpty()) {
+                    Text(
+                        text = about,
                         style = MaterialTheme.typography.labelLarge,
                         color = secondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
+                SourceSpecChips(specs = row.specs, selected = focused, maxChips = 7)
             }
-            if (active) NowPlayingPill(compact = false, onLight = focused)
+            row.size?.let {
+                Text(text = it, style = MaterialTheme.typography.labelLarge, color = secondary, maxLines = 1)
+            }
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(PillShape)
+                    .background(
+                        if (focused || active) NuvioTheme.colors.Secondary else Color.White.copy(alpha = 0.1f)
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.PlayArrow,
+                    contentDescription = null,
+                    tint = if (focused || active) NuvioTheme.colors.OnSecondary else Color.White,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
         }
     }
 }
@@ -724,30 +844,6 @@ private fun QualityTile(label: String, format: String, quality: Int, onLight: Bo
                 maxLines = 1
             )
         }
-    }
-}
-
-@Composable
-private fun QualityBadge(label: String, quality: Int, onLight: Boolean) {
-    val uhd = quality >= 2160
-    Box(
-        modifier = Modifier
-            .background(
-                when {
-                    uhd -> UhdGold
-                    onLight -> Color.Black.copy(alpha = 0.1f)
-                    else -> Color.White.copy(alpha = 0.14f)
-                },
-                RoundedCornerShape(8.dp)
-            )
-            .padding(horizontal = 10.dp, vertical = 4.dp)
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold,
-            color = if (uhd || onLight) Color.Black else Color.White
-        )
     }
 }
 
@@ -805,6 +901,26 @@ private fun sourcePanelBorder(radius: Dp) = CardDefaults.border(
         shape = RoundedCornerShape(radius)
     )
 )
+
+private const val ALL_LANGUAGES = "All languages"
+
+/** One group per language (most links first), then everything, for the panel's language view. */
+private fun groupByLanguage(
+    providers: List<SourceProviderModel>,
+    languages: List<String>
+): List<SourceProviderModel> {
+    val rows = providers.flatMap { it.rows }.sortedByDescending { it.quality }
+    fun group(name: String, list: List<SourceRowModel>) = SourceProviderModel(
+        name = name,
+        rows = list,
+        bestQuality = list.first().quality,
+        formats = list.asSequence().map { it.format }.distinct().joinToString(", "),
+        rank = 0
+    )
+    return (languages.map { lang -> lang to rows.filter { lang in it.languages } } + (ALL_LANGUAGES to rows))
+        .filter { it.second.isNotEmpty() }
+        .map { (name, list) -> group(name, list) }
+}
 
 internal fun findCurrentStreamIndex(
     streams: List<Stream>,
@@ -875,7 +991,7 @@ internal fun findCurrentStreamIndex(
 private class QualitySnapshot(val source: List<Stream>, val options: List<QualityOptionModel>)
 
 /**
- * CinemaOS quality picker: lists every quality offered by ALL loaded sources (4K, 1440p, 1080p, 720p,
+ * BNKHUB quality picker: lists every quality offered by ALL loaded sources (4K, 1440p, 1080p, 720p,
  * 480p, SD, Auto), one entry per quality with its source count and the best source's size/badges, and
  * marks the playing one. Selecting an entry switches to the best source of that quality: same provider
  * as the playing source first, then larger size, then richer badges. Parsing/grouping runs off the

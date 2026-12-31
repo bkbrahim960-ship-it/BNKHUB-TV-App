@@ -18,7 +18,7 @@ interface CinemaScraper {
     /** Stable id, identical to the old plugin id so binge groups / play stats keep matching. */
     val id: String
 
-    /** Display name, e.g. "CinemaOS · Movy"; ranking and MovieBox language grouping key off it. */
+    /** Display name, e.g. "BNKHUB · Movy"; ranking and MovieBox language grouping key off it. */
     val name: String
     val description: String
 

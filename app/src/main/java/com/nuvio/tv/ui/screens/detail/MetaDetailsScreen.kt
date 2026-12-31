@@ -1931,12 +1931,24 @@ private fun MetaDetailsContent(
     )
 
     // Pre-compute cast members to avoid recomputation in lazy scope
-    val castMembersToShow = remember(meta.castMembers, meta.cast) {
-        if (meta.castMembers.isNotEmpty()) {
+    val castMembersToShow = remember(meta.castMembers, meta.cast, meta.director, meta.writer, meta.apiType) {
+        val members = if (meta.castMembers.isNotEmpty()) {
             meta.castMembers
         } else {
             meta.cast.map { name -> MetaCastMember(name = name) }
         }
+        // Add-on metadata names the director only as text: give them a card too, so their titles can be opened.
+        val hasLeadCredit = members.any { member ->
+            listOf("Creator", "Director", "Writer").any { it.equals(member.character, ignoreCase = true) }
+        }
+        val leadCredits = when {
+            hasLeadCredit -> emptyList()
+            meta.director.isNotEmpty() -> meta.director.map { name ->
+                MetaCastMember(name = name, character = if (meta.apiType == "movie") "Director" else "Creator")
+            }
+            else -> meta.writer.map { name -> MetaCastMember(name = name, character = "Writer") }
+        }
+        leadCredits + members
     }
 
     fun isLeadCreditRole(role: String?): Boolean {
@@ -2859,12 +2871,12 @@ private fun MetaDetailsContent(
                                     },
                                     windowResetKey = meta.id,
                                     onCastMemberClick = { member ->
-                                        member.tmdbId?.let { id ->
-                                            markCastMemberRestore(id)
-                                            val preferCrew = member.character.equals("Creator", ignoreCase = true) ||
-                                                member.character.equals("Director", ignoreCase = true) ||
-                                                member.character.equals("Writer", ignoreCase = true)
-                                            onNavigateToCastDetail(id, member.name, preferCrew)
+                                        // Without a TMDB id the person page looks the name up (id 0).
+                                        val id = member.tmdbId?.takeIf { it > 0 }
+                                        if (id != null) markCastMemberRestore(id)
+                                        val preferCrew = isLeadCreditRole(member.character)
+                                        if (id != null || member.name.isNotBlank()) {
+                                            onNavigateToCastDetail(id ?: 0, member.name, preferCrew)
                                         }
                                     },
                                     modifier = Modifier.onSizeChanged { castSectionHeightPx = it.height }

@@ -11,7 +11,7 @@ import com.nuvio.tv.domain.model.LocalScraperResult
  */
 class DesiFlixScraper(private val http: CinemaHttp) : CinemaScraper {
     override val id = "cinemaos-desiflix"
-    override val name = "CinemaOS · DesiFlix"
+    override val name = "BNKHUB · DesiFlix"
     override val description = "DesiFlix direct MKV (Hindi, Tamil, Telugu dual audio)"
     override val budgetMs = 12_000L
 

@@ -51,16 +51,22 @@ class WatchedItemsPendingProviderMarksTest {
     }
 
     @Test
-    fun `a source switch keeps pending marks and drops everything else`() = runTest {
+    fun `marks pulled from the cloud are added next to the ones already here`() = runTest {
         val preferences = harness()
-        preferences.markAsWatched(item(VIDEO), profileId = 1, pendingProviderMark = true)
-        preferences.markAsWatched(item(MOVIE), profileId = 1)
-        preferences.markAsWatched(item("tt_show", season = 1, episode = 2), profileId = 1)
+        preferences.markAsWatched(item("tt_show", season = 1, episode = 1, watchedAt = 50L), profileId = 1)
 
-        preferences.clearAllKeepingPendingProviderMarks(profileId = 1)
+        preferences.mergeRemoteItems(
+            listOf(
+                item("tt_show", season = 1, episode = 1, watchedAt = 90L),
+                item("tt_show", season = 1, episode = 2, watchedAt = 90L)
+            ),
+            profileId = 1
+        )
 
-        assertEquals(listOf(VIDEO), preferences.getAllItems(1).map { it.contentId })
-        assertEquals(setOf(VIDEO), preferences.observePendingProviderMarks(1).first())
+        assertEquals(
+            mapOf(1 to 50L, 2 to 90L),
+            preferences.getAllItems(1).associate { it.episode to it.watchedAt }
+        )
     }
 
     @Test

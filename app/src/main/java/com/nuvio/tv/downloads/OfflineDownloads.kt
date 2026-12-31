@@ -47,7 +47,7 @@ internal object OfflineDownloads {
         val file = File(directory, "${UUID.randomUUID()}.$extension")
         val request = DownloadManager.Request(Uri.parse(url))
             .setTitle(title)
-            .setDescription("CinemaOS offline video")
+            .setDescription("BNKHUB offline video")
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
             .setDestinationUri(Uri.fromFile(file))
         if (headers.keys.none { it.equals("User-Agent", true) }) {

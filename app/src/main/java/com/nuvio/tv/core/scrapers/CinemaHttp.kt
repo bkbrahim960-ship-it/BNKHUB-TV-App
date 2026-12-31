@@ -143,7 +143,7 @@ class CinemaHttp @Inject constructor(baseClient: OkHttpClient) {
         return runCatching { JSONObject(r.text) }.getOrNull()
     }
 
-    // ---- TMDB via the CinemaOS web app proxy (shared + cached for all providers) ----------------
+    // ---- TMDB via the BNKHUB web app proxy (shared + cached for all providers) ----------------
 
     private data class TmdbEntry(val at: Long, val data: JSONObject?)
 

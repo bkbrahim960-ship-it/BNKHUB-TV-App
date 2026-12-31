@@ -188,7 +188,7 @@ data class PlayerUiState(
     val partyBehindMs: Long? = null,
     // Stream sources side panel (for switching streams during playback)
     val showSourcesPanel: Boolean = false,
-    // CinemaOS: when true the sources overlay shows the Quality picker instead
+    // BNKHUB: when true the sources overlay shows the Quality picker instead
     val sourcesPanelQualityMode: Boolean = false,
     val isLoadingSourceStreams: Boolean = false,
     val sourceStreamsError: String? = null,
@@ -386,6 +386,7 @@ sealed class PlayerEvent {
     data object OnToggleAlwaysShowSubtitles : PlayerEvent()
     data object OnCycleSecondarySubtitle : PlayerEvent()
     data class OnSelectAddonSubtitle(val subtitle: Subtitle) : PlayerEvent()
+    data class OnSubtitleImported(val subtitle: Subtitle) : PlayerEvent()
     data class OnSetPlaybackSpeed(val speed: Float) : PlayerEvent()
     data class OnSetSleepTimer(val minutes: Int) : PlayerEvent()
     data object OnToggleControls : PlayerEvent()

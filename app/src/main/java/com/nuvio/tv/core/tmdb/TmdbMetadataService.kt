@@ -1298,6 +1298,28 @@ class TmdbMetadataService(
         )
     }
 
+    /**
+     * TMDB id of a person known only by name, as add-on metadata gives them.
+     * Null when TMDB has no person with exactly that name.
+     */
+    suspend fun findPersonId(name: String, isCrew: Boolean): Int? = withContext(ioDispatcher) {
+        val query = name.trim()
+        if (query.length < 2) return@withContext null
+        val results = tmdbApi.searchPeople(TMDB_API_KEY, query).body()?.results.orEmpty()
+        pickPersonByName(
+            matches = results.mapNotNull { person ->
+                PersonMatch(
+                    id = person.id ?: return@mapNotNull null,
+                    name = person.name ?: return@mapNotNull null,
+                    department = person.knownForDepartment,
+                    popularity = person.popularity ?: 0.0
+                )
+            },
+            name = query,
+            isCrew = isCrew
+        )?.id
+    }
+
     suspend fun fetchPersonDetail(
         personId: Int,
         preferCrewCredits: Boolean? = null,

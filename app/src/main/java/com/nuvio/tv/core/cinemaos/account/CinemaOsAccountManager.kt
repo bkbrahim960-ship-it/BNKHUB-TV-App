@@ -25,7 +25,7 @@ object CinemaOsConfig {
 
 class CinemaOsAuthException(val code: String) : Exception(code)
 
-/** Firebase Auth REST sign-in/refresh for the CinemaOS account (email + password). */
+/** Firebase Auth REST sign-in/refresh for the BNKHUB account (email + password). */
 @Singleton
 class CinemaOsAccountManager @Inject constructor(
     private val store: CinemaOsAccountStore,
@@ -58,7 +58,7 @@ class CinemaOsAccountManager @Inject constructor(
     suspend fun startDeviceLogin(): Result<DeviceCode> = runCatching {
         val res = postJson(
             "${CinemaOsConfig.SITE_BASE_URL}/api/device/start",
-            JSONObject().put("deviceName", "CinemaOS TV")
+            JSONObject().put("deviceName", "BNKHUB TV")
         )
         DeviceCode(
             deviceCode = res.getString("deviceCode"),
@@ -160,6 +160,8 @@ class CinemaOsAccountManager @Inject constructor(
                 refreshToken = res.optString("refresh_token", current.refreshToken),
                 idTokenExpiresAtMs = expiry(res.optString("expires_in"))
             )
+            // Signed out, or signed in to another account, while this was running: keep it that way.
+            if (_session.value?.refreshToken != current.refreshToken) return@runCatching null
             store.save(updated)
             _session.value = updated
             updated.idToken
@@ -167,7 +169,8 @@ class CinemaOsAccountManager @Inject constructor(
             // A revoked/invalid refresh token means the session is dead; network errors keep it.
             if (error is CinemaOsAuthException &&
                 (error.code.contains("TOKEN_EXPIRED") || error.code.contains("USER_DISABLED") ||
-                    error.code.contains("USER_NOT_FOUND") || error.code.contains("INVALID_REFRESH_TOKEN"))
+                    error.code.contains("USER_NOT_FOUND") || error.code.contains("INVALID_REFRESH_TOKEN")) &&
+                _session.value?.refreshToken == current.refreshToken
             ) {
                 signOut()
             }

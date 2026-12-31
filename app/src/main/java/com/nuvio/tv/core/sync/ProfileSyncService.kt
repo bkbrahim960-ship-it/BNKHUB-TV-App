@@ -166,7 +166,7 @@ class ProfileSyncService @Inject constructor(
         }
     }
 
-    // PINs are device-local (see ProfileLockStateDataStore): CinemaOS accounts have no profile PIN
+    // PINs are device-local (see ProfileLockStateDataStore): BNKHUB accounts have no profile PIN
     // backend, and the upstream RPCs need an account this app never signs into, which is why PINs
     // previously failed to save and were never enforced.
 
