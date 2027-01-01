@@ -776,7 +776,10 @@ internal fun SettingsToggleRow(
                 val nowFocused = state.isFocused
                 if (isFocused != nowFocused) {
                     isFocused = nowFocused
-                    if (nowFocused) onFocused()
+                    if (nowFocused) {
+                        BnkHubUiSoundHooks.remoteFocus(audioContext)
+                        onFocused()
+                    }
                 }
             },
         colors = settingsRowColors(),
@@ -871,7 +874,10 @@ internal fun SettingsActionRow(
                 val nowFocused = state.isFocused
                 if (isFocused != nowFocused) {
                     isFocused = nowFocused
-                    if (nowFocused) onFocused()
+                    if (nowFocused) {
+                        BnkHubUiSoundHooks.remoteFocus(audioContext)
+                        onFocused()
+                    }
                 }
             },
         colors = settingsRowColors(),

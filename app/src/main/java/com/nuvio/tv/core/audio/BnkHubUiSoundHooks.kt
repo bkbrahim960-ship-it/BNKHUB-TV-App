@@ -29,11 +29,19 @@ object BnkHubSoundPreferences {
 
 object BnkHubUiSoundHooks {
     private val startupPlayed = AtomicBoolean(false)
+    private var lastFocusSoundAtMs = 0L
 
     fun ui(context: Context, sound: BnkHubAudioPlayer.UiSound) {
         if (BnkHubSoundPreferences.uiSoundsEnabled(context)) {
             BnkHubAudioPlayer.playUi(context, sound)
         }
+    }
+
+    fun remoteFocus(context: Context) {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - lastFocusSoundAtMs < 110L) return
+        lastFocusSoundAtMs = now
+        ui(context, BnkHubAudioPlayer.UiSound.SELECT)
     }
 
     fun startup(context: Context) {
