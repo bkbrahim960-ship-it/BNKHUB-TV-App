@@ -324,6 +324,9 @@ jobs:
       - name: Write workflow summary and report issues
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Pin gh to this repo: an "upstream" git remote is added during sync and
+          # gh would otherwise resolve issue commands against the upstream repo.
+          GH_REPO: ${{ github.repository }}
           DRY_RUN: ${{ inputs.dry_run || false }}
           MIRROR_STATUS: ${{ steps.mirror_sync.outputs.status }}
           NEW_MIRROR_COMMITS: ${{ steps.mirror_sync.outputs.new_mirror_commits }}
