@@ -48,7 +48,7 @@ internal object AbiSelector {
 
         val universal = apkAssets.filter { it.name.contains("universal", ignoreCase = true) }
         if (universal.isNotEmpty()) {
-            // "BNKHUB-TV-1.2.3-universal.apk" carries the version; "Cinemaos-TV-Universal.apk" never does.
+            // "CinemaOS-TV-1.2.3-universal.apk" carries the version; "Cinemaos-TV-Universal.apk" never does.
             return universal.firstOrNull { asset -> asset.name.any(Char::isDigit) } ?: universal.first()
         }
 

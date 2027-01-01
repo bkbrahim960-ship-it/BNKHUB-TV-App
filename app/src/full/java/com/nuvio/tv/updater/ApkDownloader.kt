@@ -1,19 +1,9 @@
 package com.nuvio.tv.updater
 
-import com.nuvio.tv.core.network.AppDns
-import okhttp3.Dns
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
 import java.io.FileOutputStream
-import java.io.IOException
-import java.net.InetAddress
-import java.net.UnknownHostException
-import java.util.concurrent.Callable
-import java.util.concurrent.ExecutionException
-import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.TimeoutException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -21,10 +11,6 @@ import javax.inject.Singleton
 class ApkDownloader @Inject constructor(
     private val okHttpClient: OkHttpClient
 ) {
-
-    // OkHttp does not time out the DNS lookup itself, so a resolver that stops answering would keep the
-    // request — and the progress UI at 0% — stuck forever. Every lookup is capped here instead.
-    private val boundedDns = BoundedDns(primary = AppDns, timeoutMs = DNS_TIMEOUT_MS)
 
     suspend fun download(
         url: String,
@@ -40,15 +26,9 @@ class ApkDownloader @Inject constructor(
                 .build()
 
             okHttpClient.newBuilder()
-                .dns(boundedDns)
-                // The shared 50 MB cache cannot hold a ~190 MB APK; dropping it keeps cache writes off this path.
-                .cache(null)
-                .connectTimeout(20, TimeUnit.SECONDS)
-                .readTimeout(30, TimeUnit.SECONDS)
-                .writeTimeout(30, TimeUnit.SECONDS)
-                // An unbounded call could keep the download in flight — and the shared download lock held — forever;
-                // this caps the whole request, redirects included, while still allowing a slow ~190 MB fetch.
-                .callTimeout(45, TimeUnit.MINUTES)
+                .connectTimeout(20, java.util.concurrent.TimeUnit.SECONDS)
+                .readTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
+                .callTimeout(0, java.util.concurrent.TimeUnit.SECONDS)
                 .build()
                 .newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
@@ -76,42 +56,5 @@ class ApkDownloader @Inject constructor(
 
             destinationFile
         }
-    }
-
-    /**
-     * Resolves through [primary] (the app DoH resolver), then the system resolver, with a hard timeout on each
-     * attempt, so a silent resolver can never block the download at 0% forever.
-     */
-    private class BoundedDns(
-        private val primary: Dns,
-        private val timeoutMs: Long
-    ) : Dns {
-
-        private val executor = Executors.newCachedThreadPool { runnable ->
-            Thread(runnable, "apk-download-dns").apply { isDaemon = true }
-        }
-
-        override fun lookup(hostname: String): List<InetAddress> =
-            runCatching { lookupWithTimeout(primary, hostname) }
-                .getOrElse { lookupWithTimeout(Dns.SYSTEM, hostname) }
-
-        private fun lookupWithTimeout(dns: Dns, hostname: String): List<InetAddress> {
-            val future = executor.submit(Callable { dns.lookup(hostname) })
-            return try {
-                future.get(timeoutMs, TimeUnit.MILLISECONDS)
-            } catch (e: TimeoutException) {
-                future.cancel(true)
-                throw UnknownHostException("DNS lookup timed out for $hostname")
-            } catch (e: ExecutionException) {
-                throw (e.cause as? IOException) ?: UnknownHostException(hostname)
-            } catch (e: InterruptedException) {
-                Thread.currentThread().interrupt()
-                throw UnknownHostException(hostname)
-            }
-        }
-    }
-
-    private companion object {
-        const val DNS_TIMEOUT_MS = 10_000L
     }
 }

@@ -112,9 +112,7 @@ class UpdateViewModel @Inject constructor(
             }
 
             val dismissedTag = updatePreferences.ignoredTag.first()
-            val result = withContext(Dispatchers.IO) {
-                updateRepository.getLatestUpdate(channel)
-            }
+            val result = updateRepository.getLatestUpdate(channel)
             updatePreferences.setLastCheckAtMs(System.currentTimeMillis())
 
             result
@@ -124,6 +122,9 @@ class UpdateViewModel @Inject constructor(
                     // The release just installed carries the notes the "updated" banner can show.
                     val installedUpdate = _uiState.value.installedUpdate?.let { installed ->
                         if (installed.tag == update.tag) update else installed
+                    }
+                    if (remoteNewer && downloadedFile == null && update.tag != dismissedTag) {
+                        UpdateJobService.scheduleCheckNow(context)
                     }
                     val shouldShow = UpdateBannerPolicy.shouldShow(
                         isRemoteNewer = remoteNewer,
@@ -273,8 +274,7 @@ class UpdateViewModel @Inject constructor(
             _uiState.update {
                 it.copy(
                     isDownloading = true,
-                    // No percentage until real bytes arrive: a fixed "0%" made a slow start look like a frozen card.
-                    downloadProgress = null,
+                    downloadProgress = 0f,
                     errorMessage = null
                 )
             }

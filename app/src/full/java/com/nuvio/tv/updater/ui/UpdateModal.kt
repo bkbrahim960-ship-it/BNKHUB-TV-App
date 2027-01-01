@@ -169,7 +169,7 @@ internal fun UpdateModal(
                 when {
                     state.isQuestDevice -> {
                         Text(
-                            text = "Update $version is available — download it from www.bnkhub.ro.to/apps/tv",
+                            text = "Update $version is available \u2014 download it from www.bnkhub.ro.to/apps/tv",
                             color = Color.White,
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Medium,

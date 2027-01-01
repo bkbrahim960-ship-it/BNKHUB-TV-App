@@ -29,9 +29,9 @@ private const val JOB_ID_CHECK_NOW = 10_022
 private const val CHECK_INTERVAL_MS = 12 * 60 * 60_000L
 
 /**
- * Background update work. The periodic job checks for a new release and, only when automatic installs are on,
- * downloads it so the idle install job can apply it. Without automatic installs the release is left to the
- * banner: a background fetch there only competed with the download the user starts from the update card.
+ * Background update work. The periodic job checks for a new release and downloads it, so the banner can offer an
+ * install without waiting for the download. On Android 12+, with automatic installs enabled, a second job installs the
+ * downloaded update while the device is idle, without a confirmation screen.
  *
  * Dependencies are obtained via Hilt EntryPoint since JobService is not a supported Hilt injection target.
  */
@@ -92,16 +92,9 @@ class UpdateJobService : JobService() {
         if (!VersionUtils.isRemoteNewer(update.tag, BuildConfig.VERSION_NAME)) return
         if (update.tag == preferences.ignoredTag.first()) return
 
-        // Only a pre-download meant for the idle installer runs here. Without automatic installs the release is left
-        // for the banner, so this background fetch can never hold the download lock the user's "Update now" needs.
-        if (!autoInstallEnabled) {
-            Log.d(TAG, "Update ${update.tag} is available; leaving the download to the user")
-            return
-        }
-
         downloadStore.download(update).getOrThrow()
         Log.d(TAG, "Downloaded ${update.tag} in the background")
-        scheduleIdleInstall(applicationContext)
+        if (autoInstallEnabled) scheduleIdleInstall(applicationContext)
     }
 
     private suspend fun installDownloaded(entryPoint: UpdateJobEntryPoint) {
@@ -142,6 +135,7 @@ class UpdateJobService : JobService() {
                 .build()
             context.jobScheduler().scheduleSafely(job)
         }
+
         fun cancelPeriodicCheck(context: Context) {
             context.jobScheduler().cancel(JOB_ID_CHECK)
         }
